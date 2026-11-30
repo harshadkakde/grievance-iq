@@ -170,6 +170,7 @@ def seed_demo_data():
     """Insert demo data and build incidents with resolution memory."""
     conn = get_conn()
     # Wipe existing data
+    conn.execute("DELETE FROM recurrence_events")
     conn.execute("DELETE FROM incident_links")
     conn.execute("DELETE FROM resolution_memory")
     conn.execute("UPDATE complaints SET incident_id=NULL")
@@ -180,19 +181,26 @@ def seed_demo_data():
     conn.close()
 
     # Insert all complaints with adjusted timestamps
+    from similarity import map_department, generate_complaint_summary
     inserted_ids = []
     for c_data in DEMO_COMPLAINTS:
         days = c_data.pop("days_ago")
         ts = adjust_timestamp(days)
+        dept = map_department(c_data['category'])
+        summary = generate_complaint_summary(
+            c_data['title'], c_data['description'], c_data['location'], c_data['category']
+        )
         conn = get_conn()
         cur = conn.cursor()
         cur.execute("""
             INSERT INTO complaints (title, description, location, category, severity,
-                                    status, created_at, updated_at)
-            VALUES (?,?,?,?,?,'Open',?,?)
+                                    status, assigned_department, ai_summary,
+                                    created_at, updated_at)
+            VALUES (?,?,?,?,?,'Open',?,?,?,?)
         """, (c_data['title'], c_data['description'], c_data['location'],
-              c_data['category'], c_data['severity'], ts, ts))
+              c_data['category'], c_data['severity'], dept, summary, ts, ts))
         cid = cur.lastrowid
+        cur.execute("UPDATE complaints SET complaint_code=? WHERE id=?", (f"GRV-{cid:04d}", cid))
         conn.commit()
         conn.close()
         inserted_ids.append(cid)

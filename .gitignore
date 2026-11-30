@@ -1,0 +1,57 @@
+# ── Secrets & environment ──────────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.env
+
+# ── SQLite databases (may contain user data / demo data) ───────────────────────
+*.db
+*.sqlite
+*.sqlite3
+
+# ── Python bytecode ────────────────────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# ── Virtual environments ───────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+.virtualenv/
+
+# ── Build & distribution ───────────────────────────────────────────────────────
+*.egg-info/
+dist/
+build/
+*.egg
+*.wheel
+
+# ── IDE & editor files ─────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+*.swo
+*~
+
+# ── OS generated ───────────────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ── Logs ───────────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Streamlit cache ────────────────────────────────────────────────────────────
+.streamlit/secrets.toml

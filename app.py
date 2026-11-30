@@ -361,9 +361,11 @@ def render_ai_analysis_card(analysis):
 # ── Sidebar navigation ─────────────────────────────────────────────────────────
 with st.sidebar:
     st.markdown("""
-    <div style="padding: 0.5rem 0 1.5rem 0;">
+    <div style="padding: 0.5rem 0 1.2rem 0;">
         <div style="font-size:1.6rem;font-weight:800;color:#60a5fa;">🔍 GrievanceIQ</div>
-        <div style="font-size:0.75rem;color:#475569;margin-top:2px;">Incident Intelligence Platform</div>
+        <div style="font-size:0.78rem;color:#94a3b8;margin-top:4px;line-height:1.35;">
+          We don't just close complaints. We close the causes behind them.
+        </div>
     </div>
     """, unsafe_allow_html=True)
 
@@ -379,7 +381,7 @@ with st.sidebar:
     # Quick stats in sidebar
     metrics = db.get_dashboard_metrics()
     st.markdown(f"""
-    <div style="font-size:0.75rem;color:#475569;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;">Quick Stats</div>
+    <div style="font-size:0.75rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;font-weight:700;">Quick Stats</div>
     <div style="display:flex;flex-direction:column;gap:4px;">
       <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #1e293b;">
         <span style="color:#94a3b8;font-size:0.85rem;">Open</span>
@@ -460,7 +462,14 @@ if st.session_state["demo_mode"]:
 # PAGE: DASHBOARD
 # ══════════════════════════════════════════════════════════════════════════════
 if page == "📊 Dashboard":
-    st.markdown("## 📊 Operational Dashboard")
+    st.markdown("""
+    <div style="margin-bottom:1.2rem;">
+      <h2 style="margin:0;">📊 Operational Dashboard</h2>
+      <div style="color:#94a3b8;font-size:0.9rem;margin-top:2px;">
+        <strong>GrievanceIQ</strong> — <em>"We don't just close complaints. We close the causes behind them."</em>
+      </div>
+    </div>
+    """, unsafe_allow_html=True)
     metrics = db.get_dashboard_metrics()
 
     # Top KPI tiles
@@ -479,99 +488,114 @@ if page == "📊 Dashboard":
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    # Charts row 1
-    c1, c2 = st.columns(2)
-
-    with c1:
-        st.markdown('<div class="section-header">Complaints by Category</div>', unsafe_allow_html=True)
-        if metrics['by_category']:
-            df_cat = pd.DataFrame(metrics['by_category'])
-            fig = px.bar(df_cat, x='cnt', y='category', orientation='h',
-                         color='cnt', color_continuous_scale='Blues',
-                         labels={'cnt': 'Count', 'category': ''})
-            fig.update_layout(
-                paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                font_color='#94a3b8', showlegend=False, coloraxis_showscale=False,
-                margin=dict(l=0, r=0, t=10, b=0), height=280,
-                xaxis=dict(gridcolor='#1e293b'), yaxis=dict(gridcolor='#1e293b')
-            )
-            st.plotly_chart(fig, use_container_width=True)
-        else:
-            st.info("No data yet — load the demo dataset or submit complaints.")
-
-    with c2:
-        st.markdown('<div class="section-header">Severity Distribution</div>', unsafe_allow_html=True)
-        if metrics['by_severity']:
-            df_sev = pd.DataFrame(metrics['by_severity'])
-            colors = [SEV_COLOR.get(s, '#94a3b8') for s in df_sev['severity']]
-            fig2 = go.Figure(go.Pie(
-                labels=df_sev['severity'], values=df_sev['cnt'],
-                hole=0.55, marker_colors=colors,
-                textinfo='label+percent', textfont_size=12,
-            ))
-            fig2.update_layout(
-                paper_bgcolor='rgba(0,0,0,0)', font_color='#94a3b8',
-                margin=dict(l=0, r=0, t=10, b=0), height=280,
-                showlegend=True,
-                legend=dict(font=dict(color='#94a3b8'), bgcolor='rgba(0,0,0,0)')
-            )
-            st.plotly_chart(fig2, use_container_width=True)
-        else:
-            st.info("No data yet.")
-
-    # Charts row 2
-    c3, c4 = st.columns(2)
-
-    with c3:
-        st.markdown('<div class="section-header">Top Affected Locations</div>', unsafe_allow_html=True)
-        if metrics['by_location']:
-            df_loc = pd.DataFrame(metrics['by_location'])
-            fig3 = px.bar(df_loc, x='location', y='cnt',
-                          color='cnt', color_continuous_scale='Oranges',
-                          labels={'cnt': 'Complaints', 'location': ''})
-            fig3.update_layout(
-                paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                font_color='#94a3b8', showlegend=False, coloraxis_showscale=False,
-                margin=dict(l=0, r=0, t=10, b=0), height=260,
-                xaxis=dict(gridcolor='#1e293b', tickangle=-30),
-                yaxis=dict(gridcolor='#1e293b')
-            )
-            st.plotly_chart(fig3, use_container_width=True)
-        else:
-            st.info("No data yet.")
-
-    with c4:
-        st.markdown('<div class="section-header">Complaint Volume (Last 14 Days)</div>', unsafe_allow_html=True)
-        if metrics['trend']:
-            df_trend = pd.DataFrame(metrics['trend'])
-            fig4 = go.Figure(go.Scatter(
-                x=df_trend['day'], y=df_trend['cnt'],
-                mode='lines+markers', fill='tozeroy',
-                line=dict(color='#60a5fa', width=2),
-                fillcolor='rgba(96,165,250,0.1)',
-                marker=dict(size=6, color='#60a5fa')
-            ))
-            fig4.update_layout(
-                paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                font_color='#94a3b8', showlegend=False,
-                margin=dict(l=0, r=0, t=10, b=0), height=260,
-                xaxis=dict(gridcolor='#1e293b'), yaxis=dict(gridcolor='#1e293b')
-            )
-            st.plotly_chart(fig4, use_container_width=True)
-        else:
-            st.info("No recent complaint data.")
-
-    # Recurrence callout
-    if metrics['recurrences'] > 0:
-        st.markdown(f"""
-        <div class="recurrence-warning">
-          <h4>⚠️ Recurrence Alert — {metrics['recurrences']} Active Recurrence(s)</h4>
-          <p style="color:#a5b4fc;margin:0;font-size:0.9rem;">
-            Previously resolved incidents have new matching complaints. Previous fixes may not have addressed root causes.
-            Go to <strong>Recurrence Tracker</strong> to investigate.
-          </p>
+    if metrics['total_complaints'] == 0:
+        st.markdown("""
+        <div class="card" style="text-align:center;padding:2rem;">
+          <div style="font-size:1.15rem;font-weight:700;color:#e2e8f0;margin-bottom:6px;">
+            Welcome to GrievanceIQ
+          </div>
+          <div style="color:#94a3b8;font-size:0.9rem;max-width:620px;margin:0 auto;">
+            Your live database is currently empty. Submit a new complaint via <strong>📝 Submit Complaint</strong>,
+            or click <strong>🎬 Load Sample Dataset (Demo Mode)</strong> in the sidebar to explore 30 realistic
+            campus complaints, semantic clustering, root-cause intelligence, and recurrence detection.
+          </div>
         </div>
         """, unsafe_allow_html=True)
+    else:
+
+        # Charts row 1
+        c1, c2 = st.columns(2)
+
+        with c1:
+            st.markdown('<div class="section-header">Complaints by Category</div>', unsafe_allow_html=True)
+            if metrics['by_category']:
+                df_cat = pd.DataFrame(metrics['by_category'])
+                fig = px.bar(df_cat, x='cnt', y='category', orientation='h',
+                             color='cnt', color_continuous_scale='Blues',
+                             labels={'cnt': 'Count', 'category': ''})
+                fig.update_layout(
+                    paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+                    font_color='#94a3b8', showlegend=False, coloraxis_showscale=False,
+                    margin=dict(l=0, r=0, t=10, b=0), height=280,
+                    xaxis=dict(gridcolor='#1e293b'), yaxis=dict(gridcolor='#1e293b')
+                )
+                st.plotly_chart(fig, use_container_width=True)
+            else:
+                st.info("No category data yet.")
+
+        with c2:
+            st.markdown('<div class="section-header">Severity Distribution</div>', unsafe_allow_html=True)
+            if metrics['by_severity']:
+                df_sev = pd.DataFrame(metrics['by_severity'])
+                colors = [SEV_COLOR.get(s, '#94a3b8') for s in df_sev['severity']]
+                fig2 = go.Figure(go.Pie(
+                    labels=df_sev['severity'], values=df_sev['cnt'],
+                    hole=0.55, marker_colors=colors,
+                    textinfo='label+percent', textfont_size=12,
+                ))
+                fig2.update_layout(
+                    paper_bgcolor='rgba(0,0,0,0)', font_color='#94a3b8',
+                    margin=dict(l=0, r=0, t=10, b=0), height=280,
+                    showlegend=True,
+                    legend=dict(font=dict(color='#94a3b8'), bgcolor='rgba(0,0,0,0)')
+                )
+                st.plotly_chart(fig2, use_container_width=True)
+            else:
+                st.info("No severity data yet.")
+
+        # Charts row 2
+        c3, c4 = st.columns(2)
+
+        with c3:
+            st.markdown('<div class="section-header">Top Affected Locations</div>', unsafe_allow_html=True)
+            if metrics['by_location']:
+                df_loc = pd.DataFrame(metrics['by_location'])
+                fig3 = px.bar(df_loc, x='location', y='cnt',
+                              color='cnt', color_continuous_scale='Oranges',
+                              labels={'cnt': 'Complaints', 'location': ''})
+                fig3.update_layout(
+                    paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+                    font_color='#94a3b8', showlegend=False, coloraxis_showscale=False,
+                    margin=dict(l=0, r=0, t=10, b=0), height=260,
+                    xaxis=dict(gridcolor='#1e293b', tickangle=-30),
+                    yaxis=dict(gridcolor='#1e293b')
+                )
+                st.plotly_chart(fig3, use_container_width=True)
+            else:
+                st.info("No location data yet.")
+
+        with c4:
+            st.markdown('<div class="section-header">Complaint Volume (Last 14 Days)</div>', unsafe_allow_html=True)
+            if metrics['trend']:
+                df_trend = pd.DataFrame(metrics['trend'])
+                fig4 = go.Figure(go.Scatter(
+                    x=df_trend['day'], y=df_trend['cnt'],
+                    mode='lines+markers', fill='tozeroy',
+                    line=dict(color='#60a5fa', width=2),
+                    fillcolor='rgba(96,165,250,0.1)',
+                    marker=dict(size=6, color='#60a5fa')
+                ))
+                fig4.update_layout(
+                    paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+                    font_color='#94a3b8', showlegend=False,
+                    margin=dict(l=0, r=0, t=10, b=0), height=260,
+                    xaxis=dict(gridcolor='#1e293b'), yaxis=dict(gridcolor='#1e293b')
+                )
+                st.plotly_chart(fig4, use_container_width=True)
+            else:
+                st.info("No recent complaint data.")
+
+        # Recurrence callout
+        if metrics['recurrences'] > 0:
+            st.markdown(f"""
+            <div class="recurrence-warning">
+              <h4>⚠️ Recurrence Alert — {metrics['recurrences']} Active Recurrence(s)</h4>
+              <p style="color:#a5b4fc;margin:0;font-size:0.9rem;">
+                Previously resolved incidents have new matching complaints. Previous fixes may not have addressed root causes.
+                Go to <strong>Recurrence Tracker</strong> to investigate.
+              </p>
+            </div>
+            """, unsafe_allow_html=True)
 
 
 # ══════════════════════════════════════════════════════════════════════════════

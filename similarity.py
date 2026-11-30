@@ -344,22 +344,26 @@ def suggest_followup_investigations(category: str, previous_action: str = "") ->
 
 
 def check_recurrence(new_complaint: Dict, resolved_incidents: List[Dict],
-                     incident_complaints_map: Dict[int, List[Dict]]) -> Optional[Dict]:
+                     incident_complaints_map: Dict[int, List[Dict]],
+                     threshold: float = 0.42) -> Optional[Dict]:
     """
-    Compares a new complaint against previously resolved incidents (and their linked complaints).
-    Checks text similarity plus category/location support and returns an explainable match dict.
+    Compares a new complaint against previously resolved incidents using semantic
+    similarity + category + location + cluster context to reduce false alerts.
+    Returns None if insufficient historical data or no high-confidence match.
     """
+    if not resolved_incidents:
+        return None
+
+    import clustering as cl
+
     best = None
     best_score = 0.0
 
     new_tokens = set(tokenize(new_complaint['title'] + " " + new_complaint['description']))
-    new_loc = new_complaint['location'].lower().strip()
-    new_cat = new_complaint['category'].lower().strip()
 
     for incident in resolved_incidents:
         past_complaints = incident_complaints_map.get(incident['id'], [])
 
-        # Also compare against the incident summary itself if it has few/no linked complaints
         inc_as_complaint = {
             'title': incident['title'],
             'description': incident.get('root_cause') or incident['title'],
@@ -369,10 +373,13 @@ def check_recurrence(new_complaint: Dict, resolved_incidents: List[Dict],
 
         pair_results = []
         for pc in past_complaints:
-            s, r = compute_similarity(new_complaint, pc)
-            pair_results.append((pc, s, r))
+            sem = cl.compute_semantic_similarity(new_complaint, pc)
+            pair_results.append((pc, sem['score'], sem['reason'], sem))
 
-        inc_score, inc_reason = compute_similarity(new_complaint, inc_as_complaint)
+        inc_sem = cl.compute_semantic_similarity(new_complaint, inc_as_complaint)
+        inc_score = inc_sem['score']
+        inc_reason = inc_sem['reason']
+
         if not pair_results:
             avg_score = inc_score
             max_score = inc_score
@@ -381,21 +388,17 @@ def check_recurrence(new_complaint: Dict, resolved_incidents: List[Dict],
             avg_score = sum(scores) / len(scores)
             max_score = max(scores)
 
-        # Blend avg complaint similarity with max similarity & incident-level match
         combined_score = round(max(avg_score, 0.65 * max_score + 0.35 * inc_score), 4)
+
+        cat_match = (new_complaint['category'].lower().strip() == incident['category'].lower().strip())
+        _, loc_match = cl.compute_location_similarity(new_complaint['location'], incident['location'])
+
+        # False-alert guard: require semantic threshold AND supporting category or location signal
+        if combined_score < threshold or (not cat_match and loc_match == "none"):
+            continue
 
         if combined_score > best_score:
             best_score = combined_score
-            cat_match = (new_cat == incident['category'].lower().strip())
-            inc_loc = incident['location'].lower().strip()
-            if new_loc == inc_loc:
-                loc_match = "exact"
-            elif set(new_loc.split()) & set(inc_loc.split()):
-                loc_match = "partial"
-            else:
-                loc_match = "none"
-
-            # Shared keywords across the new complaint and past incident/complaints
             past_tokens = set(tokenize(incident['title'] + " " + (incident.get('root_cause') or "")))
             for pc in past_complaints:
                 past_tokens |= set(tokenize(pc['title'] + " " + pc['description']))
@@ -423,6 +426,4 @@ def check_recurrence(new_complaint: Dict, resolved_incidents: List[Dict],
                 'matched_complaints': [p[0] for p in pair_results[:3]],
             }
 
-    if best and best_score >= RECURRENCE_THRESHOLD:
-        return best
-    return None
+    return best

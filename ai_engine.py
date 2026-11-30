@@ -429,3 +429,246 @@ RESOLUTION HISTORY:
     except Exception as exc:
         fallback["error_note"] = f"Gemini unavailable ({exc}); using Demo / Fallback Mode."
         return fallback
+
+
+# ── Root-Cause Intelligence (10-field structured cluster analysis) ─────────────
+
+_IMPACT_BY_CATEGORY = {
+    "Internet/WiFi": "Disruption to online exams, classes, lab coursework, and faculty/student productivity.",
+    "Electrical": "Safety hazard (fire/shock risk), disruption to hostel living conditions, and equipment damage.",
+    "Plumbing": "Water wastage, slippery floor/fall hazards, hygiene degradation, and structural dampness.",
+    "Cleanliness": "Sanitation & health risks (illness, pests) and degraded campus dining/living conditions.",
+    "Structural": "Progressive building deterioration, water ingress damage, and potential safety hazards.",
+    "Noise": "Sleep disruption, reduced academic focus during study/exam periods, and student grievances.",
+    "Pest": "Vector-borne health risks, food contamination, and hostel/canteen dissatisfaction.",
+    "Safety": "Direct risk of physical injury, security exposure, and institutional liability.",
+    "Other": "Ongoing operational friction and repeat complaint volume for campus maintenance teams.",
+}
+
+
+def _build_fallback_rci(
+    incident: Dict[str, Any],
+    complaints: List[Dict[str, Any]],
+    resolution_history: Optional[List[Dict[str, Any]]] = None,
+    error_note: Optional[str] = None,
+) -> Dict[str, Any]:
+    count = len(complaints)
+    cat = incident.get("category", "Other")
+    loc = incident.get("location", "Campus")
+    dept = sim.map_department(cat)
+
+    dates = sorted([c["created_at"][:10] for c in complaints if c.get("created_at")])
+    first_dt = dates[0] if dates else (incident.get("created_at") or "")[:10]
+    last_dt = dates[-1] if dates else (incident.get("updated_at") or "")[:10]
+
+    unique_locs = sorted({c.get("location", loc) for c in complaints})
+    crit_high = sum(1 for c in complaints if c.get("severity") in ("Critical", "High"))
+    rec_count = incident.get("recurrence_count", 0) or (1 if incident.get("status") == "Recurrence" else 0)
+
+    evidence = [
+        f"{count} linked complaint(s) recorded under Incident #{incident['id']}.",
+        f"Reports concentrated in: {', '.join(unique_locs[:3])}.",
+        f"Time span of reports: {first_dt} to {last_dt}." if first_dt and last_dt else "Timestamps recorded in SQLite.",
+    ]
+    if crit_high:
+        evidence.append(f"{crit_high} of {count} complaint(s) rated High or Critical severity.")
+    for c in complaints[:3]:
+        evidence.append(f"Complaint #{c['id']} ({c['created_at'][:10]}): \"{c['title']}\" — {c['description'][:90]}...")
+    if resolution_history:
+        last_res = resolution_history[0]
+        evidence.append(
+            f"Prior resolution ({last_res['resolved_at'][:10]} by {last_res['resolved_by']}): "
+            f"\"{last_res['action_taken'][:100]}\" — recurred={bool(last_res.get('recurred'))}."
+        )
+
+    hyps = sim.generate_root_cause_hypotheses(complaints)
+    if count >= 2 or rec_count > 0:
+        primary_cause = f"Probable: {hyps[0]['hypothesis']}" if hyps else f"Probable: Shared {cat.lower()} infrastructure or process issue in {loc}."
+        alt_causes = [h["hypothesis"] for h in hyps[1:3]] if len(hyps) > 1 else [
+            f"Localized hardware/fixture wear in {loc}",
+            "Incomplete prior maintenance or unverified fix",
+        ]
+        confidence = "High" if (count >= 3 and rec_count > 0) else ("Medium" if count >= 2 else "Low")
+        conf_expl = (
+            f"Simulated fallback assessment based on {count} corroborating complaint(s)"
+            + (f" and {rec_count} recurrence event(s)" if rec_count else "")
+            + "; physical inspection is required to confirm."
+        )
+    else:
+        primary_cause = "Insufficient evidence to determine a probable root cause (only 1 report so far)."
+        alt_causes = [h["hypothesis"] for h in hyps[:2]] if hyps else ["Isolated one-off fault", "Early-stage recurring issue"]
+        confidence = "Low"
+        conf_expl = "Only a single complaint is linked to this cluster; more evidence or inspection is needed."
+
+    followups = sim.suggest_followup_investigations(
+        cat,
+        resolution_history[0]["action_taken"] if resolution_history else "",
+    )
+
+    observed_pattern = (
+        f"{count} {cat} complaint(s) concentrated around {loc} between {first_dt} and {last_dt}"
+        + (f", with {rec_count} recurrence(s) after prior resolution." if rec_count else ".")
+    )
+
+    return {
+        "source": "fallback",
+        "source_label": "Demo / Fallback Mode (Simulated Insights)",
+        "problem_summary": f"{incident['title']} — {count} complaint(s) affecting {loc} ({cat}).",
+        "observed_pattern": observed_pattern,
+        "supporting_evidence": evidence,
+        "probable_root_cause": primary_cause,
+        "confidence_level": confidence,
+        "confidence_explanation": conf_expl,
+        "alternative_possible_causes": alt_causes,
+        "recommended_investigation": followups[:3],
+        "preventive_action": (
+            f"Audit shared {cat.lower()} infrastructure and maintenance logs in {loc} "
+            "rather than performing isolated symptom-level fixes."
+        ),
+        "responsible_department": dept,
+        "potential_impact": _IMPACT_BY_CATEGORY.get(cat, _IMPACT_BY_CATEGORY["Other"]),
+        "error_note": error_note,
+    }
+
+
+def validate_root_cause_intelligence(raw: Any, fallback: Dict[str, Any]) -> Dict[str, Any]:
+    if not isinstance(raw, dict):
+        return fallback
+
+    def _s(key: str, default: str) -> str:
+        v = raw.get(key)
+        return v.strip() if isinstance(v, str) and v.strip() else default
+
+    def _lst(key: str, default: List[str], limit: int = 6) -> List[str]:
+        v = raw.get(key)
+        if isinstance(v, list):
+            cleaned = [str(x).strip() for x in v if isinstance(x, (str, int, float)) and str(x).strip()]
+            return cleaned[:limit] if cleaned else default
+        return default
+
+    conf = _s("confidence_level", fallback["confidence_level"])
+    if conf not in ("Low", "Medium", "High"):
+        conf = fallback["confidence_level"]
+
+    cause = _s("probable_root_cause", fallback["probable_root_cause"])
+    if not cause.lower().startswith(("probable", "insufficient")):
+        cause = f"Probable: {cause}"
+
+    return {
+        "source": "gemini",
+        "source_label": f"Gemini AI ({GEMINI_MODEL})",
+        "problem_summary": _s("problem_summary", fallback["problem_summary"]),
+        "observed_pattern": _s("observed_pattern", fallback["observed_pattern"]),
+        "supporting_evidence": _lst("supporting_evidence", fallback["supporting_evidence"], limit=7),
+        "probable_root_cause": cause,
+        "confidence_level": conf,
+        "confidence_explanation": _s("confidence_explanation", fallback["confidence_explanation"]),
+        "alternative_possible_causes": _lst("alternative_possible_causes", fallback["alternative_possible_causes"], limit=4),
+        "recommended_investigation": _lst("recommended_investigation", fallback["recommended_investigation"], limit=5),
+        "preventive_action": _s("preventive_action", fallback["preventive_action"]),
+        "responsible_department": _s("responsible_department", fallback["responsible_department"]),
+        "potential_impact": _s("potential_impact", fallback["potential_impact"]),
+        "error_note": None,
+    }
+
+
+def _call_gemini_rci_json(prompt: str) -> Dict[str, Any]:
+    api_key = _get_api_key()
+    if not api_key:
+        raise ValueError("GEMINI_API_KEY not configured")
+
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "temperature": 0.2,
+            "responseMimeType": "application/json",
+            "responseSchema": {
+                "type": "OBJECT",
+                "properties": {
+                    "problem_summary": {"type": "STRING"},
+                    "observed_pattern": {"type": "STRING"},
+                    "supporting_evidence": {"type": "ARRAY", "items": {"type": "STRING"}},
+                    "probable_root_cause": {"type": "STRING"},
+                    "confidence_level": {"type": "STRING", "enum": ["Low", "Medium", "High"]},
+                    "confidence_explanation": {"type": "STRING"},
+                    "alternative_possible_causes": {"type": "ARRAY", "items": {"type": "STRING"}},
+                    "recommended_investigation": {"type": "ARRAY", "items": {"type": "STRING"}},
+                    "preventive_action": {"type": "STRING"},
+                    "responsible_department": {"type": "STRING"},
+                    "potential_impact": {"type": "STRING"},
+                },
+                "required": [
+                    "problem_summary", "observed_pattern", "supporting_evidence",
+                    "probable_root_cause", "confidence_level", "confidence_explanation",
+                    "alternative_possible_causes", "recommended_investigation",
+                    "preventive_action", "responsible_department", "potential_impact",
+                ],
+            },
+        },
+    }
+
+    req = urllib.request.Request(
+        f"{GEMINI_ENDPOINT}?key={api_key}",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=18) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+        text = body["candidates"][0]["content"]["parts"][0]["text"]
+        return json.loads(text)
+    except Exception:
+        raise RuntimeError("Gemini Root-Cause Intelligence request failed") from None
+
+
+def generate_root_cause_intelligence(
+    incident: Dict[str, Any],
+    complaints: List[Dict[str, Any]],
+    resolution_history: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """
+    Generates a full 10-point Root-Cause Intelligence report for an incident cluster
+    using real database records. Never presents AI hypotheses as confirmed facts.
+    """
+    fallback = _build_fallback_rci(incident, complaints, resolution_history)
+    if not is_gemini_configured() or not complaints:
+        return fallback
+
+    comp_lines = [
+        f"- #{c['id']} [{c['severity']}] ({c['created_at'][:10]}, {c['location']}): {c['title']} — {c['description'][:200]}"
+        for c in complaints[:10]
+    ]
+    res_lines = [
+        f"- {h['resolved_at'][:10]} ({h['resolved_by']}): {h['action_taken']} | recurred={bool(h.get('recurred'))}"
+        for h in (resolution_history or [])[:4]
+    ]
+
+    prompt = f"""You are GrievanceIQ's Root-Cause Intelligence analyst for college administration and maintenance teams.
+Analyze the following real incident cluster from the database and return structured JSON.
+
+STRICT RULES:
+- Use ONLY the facts provided below. Never invent complaints, dates, or confirmed causes.
+- Frame probable_root_cause as a hypothesis (e.g. "Probable: ..."), NEVER as a verified fact.
+- If there is only 1 vague complaint or insufficient evidence, state "Insufficient evidence" in probable_root_cause and set confidence_level to "Low".
+- confidence_level must be exactly one of: Low, Medium, High.
+
+INCIDENT #{incident['id']}: {incident['title']}
+- Category: {incident['category']}
+- Location: {incident['location']}
+- Status: {incident['status']}
+- Recurrence Count: {incident.get('recurrence_count', 0)}
+
+COMPLAINTS ({len(complaints)}):
+{chr(10).join(comp_lines)}
+
+RESOLUTION HISTORY:
+{chr(10).join(res_lines) if res_lines else 'None recorded yet'}
+"""
+
+    try:
+        raw = _call_gemini_rci_json(prompt)
+        return validate_root_cause_intelligence(raw, fallback)
+    except Exception as exc:
+        fallback["error_note"] = f"Gemini unavailable ({exc}); using Demo / Fallback Mode."
+        return fallback

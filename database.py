@@ -47,13 +47,14 @@ def init_db():
         category        TEXT    NOT NULL,
         location        TEXT    NOT NULL,
         status          TEXT    NOT NULL DEFAULT 'Active'
-                            CHECK(status IN ('Active','Resolved','Recurrence')),
+                            CHECK(status IN ('Active','Investigating','Resolved','Recurrence','Reopened')),
         root_cause      TEXT,
         resolution_note TEXT,
         resolved_at     TEXT,
         created_at      TEXT    NOT NULL,
         updated_at      TEXT    NOT NULL,
-        recurrence_count INTEGER NOT NULL DEFAULT 0
+        recurrence_count INTEGER NOT NULL DEFAULT 0,
+        confirmed       INTEGER NOT NULL DEFAULT 0
     );
 
     CREATE TABLE IF NOT EXISTS resolution_memory (
@@ -62,6 +63,8 @@ def init_db():
         action_taken    TEXT    NOT NULL,
         resolved_by     TEXT    NOT NULL,
         fix_notes       TEXT,
+        previous_complaint_count INTEGER NOT NULL DEFAULT 0,
+        followup_status TEXT    NOT NULL DEFAULT 'Monitoring',
         effective       INTEGER NOT NULL DEFAULT 1,
         recurred        INTEGER NOT NULL DEFAULT 0,
         resolved_at     TEXT    NOT NULL,
@@ -89,15 +92,52 @@ def init_db():
     # Safe migrations for existing databases
     for alter_sql in [
         "ALTER TABLE resolution_memory ADD COLUMN fix_notes TEXT",
+        "ALTER TABLE resolution_memory ADD COLUMN previous_complaint_count INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE resolution_memory ADD COLUMN followup_status TEXT NOT NULL DEFAULT 'Monitoring'",
         "ALTER TABLE complaints ADD COLUMN complaint_code TEXT",
         "ALTER TABLE complaints ADD COLUMN assigned_department TEXT",
         "ALTER TABLE complaints ADD COLUMN ai_summary TEXT",
         "ALTER TABLE complaints ADD COLUMN ai_analysis_json TEXT",
+        "ALTER TABLE incidents ADD COLUMN confirmed INTEGER NOT NULL DEFAULT 0",
     ]:
         try:
             cur.execute(alter_sql)
         except sqlite3.OperationalError:
             pass
+
+    # Migrate incidents CHECK constraint if older schema lacks Investigating/Reopened
+    inc_sql_row = cur.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='incidents'"
+    ).fetchone()
+    if inc_sql_row and "Investigating" not in (inc_sql_row[0] or ""):
+        cur.execute("PRAGMA foreign_keys=OFF")
+        cur.executescript("""
+            CREATE TABLE incidents_new (
+                id               INTEGER PRIMARY KEY AUTOINCREMENT,
+                title            TEXT    NOT NULL,
+                category         TEXT    NOT NULL,
+                location         TEXT    NOT NULL,
+                status           TEXT    NOT NULL DEFAULT 'Active'
+                                     CHECK(status IN ('Active','Investigating','Resolved','Recurrence','Reopened')),
+                root_cause       TEXT,
+                resolution_note  TEXT,
+                resolved_at      TEXT,
+                created_at       TEXT    NOT NULL,
+                updated_at       TEXT    NOT NULL,
+                recurrence_count INTEGER NOT NULL DEFAULT 0,
+                confirmed        INTEGER NOT NULL DEFAULT 0
+            );
+            INSERT INTO incidents_new (
+                id, title, category, location, status, root_cause, resolution_note,
+                resolved_at, created_at, updated_at, recurrence_count, confirmed
+            )
+            SELECT id, title, category, location, status, root_cause, resolution_note,
+                   resolved_at, created_at, updated_at, recurrence_count, confirmed
+            FROM incidents;
+            DROP TABLE incidents;
+            ALTER TABLE incidents_new RENAME TO incidents;
+        """)
+        cur.execute("PRAGMA foreign_keys=ON")
 
     # Backfill complaint_code for any legacy rows
     cur.execute("UPDATE complaints SET complaint_code = printf('GRV-%04d', id) WHERE complaint_code IS NULL OR complaint_code = ''")
@@ -244,11 +284,68 @@ def get_all_incidents():
     conn = get_conn()
     rows = conn.execute("""
         SELECT i.*,
-               COUNT(c.id) as complaint_count
+               COUNT(c.id) as complaint_count,
+               MIN(c.created_at) as first_reported,
+               MAX(c.created_at) as last_reported
         FROM incidents i
         LEFT JOIN complaints c ON c.incident_id = i.id
         GROUP BY i.id
         ORDER BY i.created_at DESC
+    """).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def confirm_incident_cluster(iid):
+    now = datetime.utcnow().isoformat()
+    conn = get_conn()
+    conn.execute("UPDATE incidents SET confirmed=1, updated_at=? WHERE id=?", (now, iid))
+    conn.commit()
+    conn.close()
+
+
+def mark_incident_investigating(iid):
+    now = datetime.utcnow().isoformat()
+    conn = get_conn()
+    conn.execute("""
+        UPDATE incidents SET status='Investigating', confirmed=1, updated_at=? WHERE id=?
+    """, (now, iid))
+    conn.execute("""
+        UPDATE complaints SET status='In Progress', updated_at=? WHERE incident_id=? AND status='Open'
+    """, (now, iid))
+    conn.commit()
+    conn.close()
+
+
+def reopen_incident(iid, reason=""):
+    now = datetime.utcnow().isoformat()
+    conn = get_conn()
+    conn.execute("""
+        UPDATE incidents SET status='Reopened', updated_at=? WHERE id=?
+    """, (now, iid))
+    conn.execute("""
+        UPDATE resolution_memory SET followup_status='Reopened', effective=0
+        WHERE incident_id=?
+    """, (iid,))
+    conn.execute("""
+        UPDATE complaints SET status='Open', updated_at=? WHERE incident_id=? AND status='Resolved'
+    """, (now, iid))
+    if reason:
+        conn.execute("""
+            INSERT INTO recurrence_events (incident_id, trigger_complaint_id,
+                                           similarity_score, match_reason, detected_at)
+            VALUES (?,NULL,1.0,?,?)
+        """, (iid, f"Reopened by admin: {reason}", now))
+    conn.commit()
+    conn.close()
+
+
+def get_unlinked_complaints():
+    conn = get_conn()
+    rows = conn.execute("""
+        SELECT * FROM complaints
+        WHERE incident_id IS NULL AND status IN ('Open', 'In Progress')
+        ORDER BY created_at DESC
     """).fetchall()
     conn.close()
     return [dict(r) for r in rows]
@@ -275,7 +372,7 @@ def get_incident_complaints(iid):
 
 
 def resolve_incident(iid, action_taken, resolved_by="", root_cause_note="",
-                     resolved_at=None, fix_notes=""):
+                     resolved_at=None, fix_notes="", followup_status="Monitoring"):
     now = datetime.utcnow().isoformat()
     if resolved_at is None:
         res_ts = now
@@ -294,15 +391,20 @@ def resolve_incident(iid, action_taken, resolved_by="", root_cause_note="",
     notes = fix_notes.strip() if fix_notes and fix_notes.strip() else (root_cause_note or "")
 
     conn = get_conn()
+    prev_count = conn.execute(
+        "SELECT COUNT(*) FROM complaints WHERE incident_id=?", (iid,)
+    ).fetchone()[0]
+
     conn.execute("""
         UPDATE incidents SET status='Resolved', resolution_note=?,
             root_cause=?, resolved_at=?, updated_at=? WHERE id=?
     """, (action_taken, root_cause_note, res_ts, now, iid))
     conn.execute("""
         INSERT INTO resolution_memory (incident_id, action_taken, resolved_by,
-                                       fix_notes, effective, recurred, resolved_at)
-        VALUES (?,?,?,?,1,0,?)
-    """, (iid, action_taken, dept, notes, res_ts))
+                                       fix_notes, previous_complaint_count,
+                                       followup_status, effective, recurred, resolved_at)
+        VALUES (?,?,?,?,?,?,1,0,?)
+    """, (iid, action_taken, dept, notes, prev_count, followup_status, res_ts))
     # Mark all linked complaints as Resolved
     conn.execute("""
         UPDATE complaints SET status='Resolved', updated_at=?
@@ -337,7 +439,8 @@ def mark_incident_recurrence(iid, days=None, trigger_complaint_id=None,
             updated_at=? WHERE id=?
     """, (now, iid))
     conn.execute("""
-        UPDATE resolution_memory SET recurred=1, effective=0, days_until_recurrence=?
+        UPDATE resolution_memory SET recurred=1, effective=0, followup_status='Recurrence Flagged',
+            days_until_recurrence=?
         WHERE incident_id=? AND recurred=0
     """, (days, iid))
     conn.execute("""
@@ -457,7 +560,8 @@ def get_dashboard_metrics():
     metrics['total_complaints'] = conn.execute("SELECT COUNT(*) FROM complaints").fetchone()[0]
     metrics['open_complaints'] = conn.execute("SELECT COUNT(*) FROM complaints WHERE status='Open'").fetchone()[0]
     metrics['total_incidents'] = conn.execute("SELECT COUNT(*) FROM incidents").fetchone()[0]
-    metrics['active_incidents'] = conn.execute("SELECT COUNT(*) FROM incidents WHERE status='Active'").fetchone()[0]
+    metrics['active_incidents'] = conn.execute("SELECT COUNT(*) FROM incidents WHERE status IN ('Active','Investigating','Reopened')").fetchone()[0]
+    metrics['reopened_incidents'] = conn.execute("SELECT COUNT(*) FROM incidents WHERE status='Reopened'").fetchone()[0]
     metrics['recurrences'] = conn.execute("SELECT COUNT(*) FROM incidents WHERE status='Recurrence'").fetchone()[0]
     metrics['resolved_incidents'] = conn.execute("SELECT COUNT(*) FROM incidents WHERE status='Resolved'").fetchone()[0]
 

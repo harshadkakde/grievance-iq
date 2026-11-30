@@ -14,6 +14,7 @@ load_dotenv()
 
 import database as db
 import similarity as sim
+import ai_engine as ai
 from demo_data import seed_demo_data
 
 # ── Page config ────────────────────────────────────────────────────────────────
@@ -266,6 +267,61 @@ def render_incident_timeline(incident_id):
     st.markdown("".join(html_parts), unsafe_allow_html=True)
 
 
+def render_ai_analysis_card(analysis):
+    """Renders structured AI intelligence output, clearly separating observed evidence from hypotheses."""
+    is_gemini = analysis.get("source") == "gemini"
+    badge_cls = "badge-active" if is_gemini else "badge-inprogress"
+    badge_ico = "✨" if is_gemini else "⚙️"
+    kws = ", ".join(analysis.get("keywords") or []) or "none"
+    obs_items = "".join(f"<li>{item}</li>" for item in (analysis.get("observed_evidence") or []))
+    err_html = (
+        f'<div class="alert-warn" style="font-size:0.82rem;margin-top:6px;">ℹ {analysis["error_note"]}</div>'
+        if analysis.get("error_note") else ""
+    )
+    conf_color = CONF_COLOR.get(analysis.get("confidence"), "#94a3b8")
+
+    st.markdown(f"""
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-weight:700;font-size:1rem;color:#60a5fa;">🧠 AI Intelligence Analysis</span>
+        <span class="badge {badge_cls}">{badge_ico} {analysis.get('source_label', 'Fallback Mode')}</span>
+      </div>
+      {err_html}
+      <div style="font-size:0.88rem;color:#e2e8f0;margin-bottom:8px;">
+        <strong>Summary:</strong> {analysis.get('summary', '')}
+      </div>
+      <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:10px;">
+        <strong>Category:</strong> {analysis.get('category')} &nbsp;|&nbsp;
+        <strong>Department:</strong> {analysis.get('department')} &nbsp;|&nbsp;
+        <strong>Suggested Severity:</strong> {analysis.get('severity_suggestion')} &nbsp;|&nbsp;
+        <strong>Extracted Location/Entity:</strong> {analysis.get('location_entity')}
+        <br><strong>Keywords:</strong> <code>{kws}</code>
+        <br><strong>Possible Related Issue:</strong> {analysis.get('possible_related_issue')}
+      </div>
+      <div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:0.75rem 1rem;margin-bottom:8px;">
+        <div style="font-size:0.8rem;font-weight:700;color:#93c5fd;text-transform:uppercase;letter-spacing:.05em;">
+          📌 Observed Evidence (Facts)
+        </div>
+        <ul style="margin:4px 0 0 18px;font-size:0.84rem;color:#cbd5e1;">{obs_items}</ul>
+      </div>
+      <div style="background:#1c1917;border:1px solid #78350f;border-radius:8px;padding:0.75rem 1rem;">
+        <div style="font-size:0.8rem;font-weight:700;color:#fbbf24;text-transform:uppercase;letter-spacing:.05em;">
+          🔬 AI Hypothesis (Not Confirmed)
+        </div>
+        <div style="font-size:0.88rem;color:#fef3c7;margin-top:4px;">
+          <strong>{analysis.get('probable_root_cause')}</strong>
+        </div>
+        <div style="font-size:0.8rem;color:{conf_color};margin-top:4px;">
+          <strong>Confidence:</strong> {analysis.get('confidence')} — {analysis.get('confidence_explanation')}
+        </div>
+        <div style="font-size:0.84rem;color:#cbd5e1;margin-top:6px;">
+          <strong>Preventive Recommendation:</strong> {analysis.get('preventive_action')}
+        </div>
+      </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+
 # ── Sidebar navigation ─────────────────────────────────────────────────────────
 with st.sidebar:
     st.markdown("""
@@ -314,11 +370,11 @@ with st.sidebar:
         st.success(f"✅ Loaded {result['complaints']} complaints, {result['incidents']} incidents, {result['recurrences']} recurrences")
         st.rerun()
 
-    gemini_key = os.getenv("GEMINI_API_KEY", "")
-    if gemini_key:
-        st.markdown('<div style="margin-top:8px"><span class="badge badge-active">✨ Gemini Enhanced</span></div>', unsafe_allow_html=True)
+    ai_status = ai.get_ai_mode_status()
+    if ai_status["mode"] == "gemini":
+        st.markdown(f'<div style="margin-top:8px"><span class="badge badge-active">✨ {ai_status["label"]}</span></div>', unsafe_allow_html=True)
     else:
-        st.markdown('<div style="margin-top:8px"><span class="badge badge-inprogress">⚙️ Fallback Mode</span></div>', unsafe_allow_html=True)
+        st.markdown(f'<div style="margin-top:8px"><span class="badge badge-inprogress">⚙️ {ai_status["label"]}</span></div>', unsafe_allow_html=True)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -498,49 +554,53 @@ elif page == "📝 Submit Complaint":
                     f"*{dup['title']}* at **{dup['location']}**) with the same details is already open."
                 )
             else:
-                with st.spinner("Analyzing complaint, classifying, and detecting related issues..."):
-                    if category_choice == "Auto-detect (Let AI decide)":
-                        category, cat_method = sim.classify_category(title.strip(), description.strip())
-                        auto_classified = True
-                    else:
-                        category = category_choice
-                        cat_method = "user selected"
-                        auto_classified = False
+                with st.spinner("Analyzing complaint with AI engine and checking Resolution Memory..."):
+                    user_cat = None if category_choice == "Auto-detect (Let AI decide)" else category_choice
+                    draft_cat = user_cat or sim.classify_category(title.strip(), description.strip())[0]
+                    draft_complaint = {
+                        "id": -1,
+                        "title": title.strip(),
+                        "description": description.strip(),
+                        "location": final_location,
+                        "category": draft_cat,
+                        "severity": severity,
+                    }
 
-                    assigned_dept = sim.map_department(category)
-                    ai_summary = sim.generate_complaint_summary(
-                        title.strip(), description.strip(), final_location, category
+                    # Find related complaints across current & past complaints
+                    all_complaints = db.get_all_complaints()
+                    related = sim.find_related_complaints(draft_complaint, all_complaints)
+
+                    # Check for recurrence against any incident with resolution memory
+                    past_resolved = db.get_incidents_with_resolution_memory()
+                    inc_complaint_map = {i['id']: db.get_incident_complaints(i['id']) for i in past_resolved}
+                    recurrence_match = sim.check_recurrence(draft_complaint, past_resolved, inc_complaint_map)
+
+                    # Run validated AI analysis (Gemini if configured, else labeled Fallback Mode)
+                    ai_result = ai.analyze_complaint(
+                        title=title.strip(),
+                        description=description.strip(),
+                        location=final_location,
+                        user_category=user_cat,
+                        related_complaints=related,
+                        recurrence_match=recurrence_match,
                     )
+
+                    category = ai_result["category"]
+                    assigned_dept = ai_result["department"]
+                    ai_summary = ai_result["summary"]
 
                     cid = db.insert_complaint(
                         title.strip(), description.strip(),
                         final_location, category, severity,
                         assigned_department=assigned_dept,
-                        ai_summary=ai_summary
+                        ai_summary=ai_summary,
+                        ai_analysis=ai_result,
                     )
                     new_complaint = db.get_complaint(cid)
 
-                    # Find related complaints across current & past complaints
-                    all_complaints = db.get_all_complaints()
-                    related = sim.find_related_complaints(new_complaint,
-                                  [c for c in all_complaints if c['id'] != cid])
-
-                    # Check for recurrence against any incident with resolution memory
-                    past_resolved = db.get_incidents_with_resolution_memory()
-                    inc_complaint_map = {i['id']: db.get_incident_complaints(i['id']) for i in past_resolved}
-                    recurrence_match = sim.check_recurrence(new_complaint, past_resolved, inc_complaint_map)
-
                 code = new_complaint.get("complaint_code") or f"GRV-{cid:04d}"
-                cat_badge = f" (auto-detected via {cat_method})" if auto_classified else ""
                 st.success(f"✅ Complaint **{code}** submitted successfully.")
-                st.markdown(f"""
-                <div class="alert-info" style="font-size:0.88rem;">
-                  <strong>Complaint ID:</strong> <code>{code}</code> &nbsp;|&nbsp;
-                  <strong>Category:</strong> {category}{cat_badge} &nbsp;|&nbsp;
-                  <strong>Assigned Dept:</strong> {assigned_dept}<br>
-                  <strong>AI Summary:</strong> {ai_summary}
-                </div>
-                """, unsafe_allow_html=True)
+                render_ai_analysis_card(ai_result)
 
             # Recurrence warning (Resolution Memory)
             if recurrence_match:
@@ -796,6 +856,13 @@ elif page == "⚡ Incidents & Clusters":
                                     st.markdown(f'<div class="alert-info" style="font-size:0.82rem">{snip}</div>', unsafe_allow_html=True)
                 else:
                     st.info("Add complaints to this incident to generate hypotheses.")
+
+                if st.button("✨ Run AI Cluster Analysis", key=f"ai_cluster_{incident['id']}"):
+                    with st.spinner("Running AI cluster analysis..."):
+                        cluster_ai = ai.analyze_incident_cluster(incident, complaint_list, resolution_history)
+                    st.session_state[f"cluster_ai_{incident['id']}"] = cluster_ai
+                if st.session_state.get(f"cluster_ai_{incident['id']}"):
+                    render_ai_analysis_card(st.session_state[f"cluster_ai_{incident['id']}"])
 
                 # Linked complaints
                 st.markdown(f"### 📋 Linked Complaints ({len(complaint_list)})")

@@ -35,6 +35,7 @@ def init_db():
                                 CHECK(status IN ('Open','In Progress','Resolved','Closed')),
         assigned_department TEXT,
         ai_summary          TEXT,
+        ai_analysis_json    TEXT,
         created_at          TEXT    NOT NULL,
         updated_at          TEXT    NOT NULL,
         incident_id         INTEGER REFERENCES incidents(id)
@@ -91,6 +92,7 @@ def init_db():
         "ALTER TABLE complaints ADD COLUMN complaint_code TEXT",
         "ALTER TABLE complaints ADD COLUMN assigned_department TEXT",
         "ALTER TABLE complaints ADD COLUMN ai_summary TEXT",
+        "ALTER TABLE complaints ADD COLUMN ai_analysis_json TEXT",
     ]:
         try:
             cur.execute(alter_sql)
@@ -131,23 +133,36 @@ def find_duplicate_complaint(title, description, location):
 
 
 def insert_complaint(title, description, location, category, severity,
-                     assigned_department=None, ai_summary=None):
+                     assigned_department=None, ai_summary=None, ai_analysis=None):
     now = datetime.utcnow().isoformat()
+    ai_json = json.dumps(ai_analysis) if isinstance(ai_analysis, dict) else ai_analysis
     conn = get_conn()
     cur = conn.cursor()
     cur.execute("""
         INSERT INTO complaints (title, description, location, category, severity,
-                                status, assigned_department, ai_summary,
+                                status, assigned_department, ai_summary, ai_analysis_json,
                                 created_at, updated_at)
-        VALUES (?,?,?,?,?,'Open',?,?,?,?)
+        VALUES (?,?,?,?,?,'Open',?,?,?,?,?)
     """, (title, description, location, category, severity,
-          assigned_department, ai_summary, now, now))
+          assigned_department, ai_summary, ai_json, now, now))
     cid = cur.lastrowid
     code = f"GRV-{cid:04d}"
     cur.execute("UPDATE complaints SET complaint_code=? WHERE id=?", (code, cid))
     conn.commit()
     conn.close()
     return cid
+
+
+def update_complaint_ai_analysis(cid, analysis_dict):
+    now = datetime.utcnow().isoformat()
+    conn = get_conn()
+    conn.execute("""
+        UPDATE complaints
+        SET ai_summary=?, ai_analysis_json=?, updated_at=?
+        WHERE id=?
+    """, (analysis_dict.get("summary"), json.dumps(analysis_dict), now, cid))
+    conn.commit()
+    conn.close()
 
 
 def get_all_complaints(status_filter=None, category_filter=None, search_query=None):

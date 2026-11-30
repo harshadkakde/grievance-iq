@@ -6,7 +6,7 @@ import streamlit as st
 import plotly.express as px
 import plotly.graph_objects as go
 import pandas as pd
-from datetime import datetime
+from datetime import datetime, timezone
 import html
 import os
 from dotenv import load_dotenv
@@ -30,9 +30,11 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# ── Route to isolated Demo DB vs Real DB & Initialize ──────────────────────────
+# ── Route to isolated Demo DB vs Real DB & Initialize once per DB path ─────────
 db.DB_PATH = db.DEMO_DB_PATH if st.session_state["demo_mode"] else db.LIVE_DB_PATH
-db.init_db()
+if st.session_state.get("_initialized_db") != str(db.DB_PATH):
+    db.init_db()
+    st.session_state["_initialized_db"] = str(db.DB_PATH)
 
 # ── Custom CSS ─────────────────────────────────────────────────────────────────
 st.markdown("""
@@ -403,7 +405,7 @@ with st.sidebar:
     # Demo Mode controls (isolated from real user data)
     st.markdown('<div style="font-size:0.75rem;color:#94a3b8;margin-bottom:8px;font-weight:700;">DEMO MODE (JUDGES)</div>', unsafe_allow_html=True)
     if not st.session_state["demo_mode"]:
-        if st.button("🎬 Load Sample Dataset (Demo Mode)", use_container_width=True):
+        if st.button("🎬 Load Sample Dataset (Demo Mode)", width="stretch"):
             st.session_state["demo_mode"] = True
             db.DB_PATH = db.DEMO_DB_PATH
             with st.spinner("Loading 30 realistic campus complaints into isolated Demo Mode..."):
@@ -415,14 +417,14 @@ with st.sidebar:
         st.markdown('<span class="badge badge-recurrence">🎬 DEMO MODE ACTIVE</span>', unsafe_allow_html=True)
         d_col1, d_col2 = st.columns(2)
         with d_col1:
-            if st.button("🔄 Reset Demo", use_container_width=True):
+            if st.button("🔄 Reset Demo", width="stretch"):
                 db.DB_PATH = db.DEMO_DB_PATH
                 seed_demo_data()
                 st.session_state["candidate_clusters"] = []
                 st.success("Demo data reset!")
                 st.rerun()
         with d_col2:
-            if st.button("🚪 Exit Demo", use_container_width=True):
+            if st.button("🚪 Exit Demo", width="stretch"):
                 st.session_state["demo_mode"] = False
                 st.session_state["candidate_clusters"] = []
                 st.rerun()
@@ -519,7 +521,7 @@ if page == "📊 Dashboard":
                     margin=dict(l=0, r=0, t=10, b=0), height=280,
                     xaxis=dict(gridcolor='#1e293b'), yaxis=dict(gridcolor='#1e293b')
                 )
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width="stretch")
             else:
                 st.info("No category data yet.")
 
@@ -539,7 +541,7 @@ if page == "📊 Dashboard":
                     showlegend=True,
                     legend=dict(font=dict(color='#94a3b8'), bgcolor='rgba(0,0,0,0)')
                 )
-                st.plotly_chart(fig2, use_container_width=True)
+                st.plotly_chart(fig2, width="stretch")
             else:
                 st.info("No severity data yet.")
 
@@ -560,7 +562,7 @@ if page == "📊 Dashboard":
                     xaxis=dict(gridcolor='#1e293b', tickangle=-30),
                     yaxis=dict(gridcolor='#1e293b')
                 )
-                st.plotly_chart(fig3, use_container_width=True)
+                st.plotly_chart(fig3, width="stretch")
             else:
                 st.info("No location data yet.")
 
@@ -581,7 +583,7 @@ if page == "📊 Dashboard":
                     margin=dict(l=0, r=0, t=10, b=0), height=260,
                     xaxis=dict(gridcolor='#1e293b'), yaxis=dict(gridcolor='#1e293b')
                 )
-                st.plotly_chart(fig4, use_container_width=True)
+                st.plotly_chart(fig4, width="stretch")
             else:
                 st.info("No recent complaint data.")
 
@@ -627,7 +629,7 @@ elif page == "📝 Submit Complaint":
 
         st.markdown('</div>', unsafe_allow_html=True)
 
-        submitted = st.form_submit_button("🚀 Submit Complaint", use_container_width=True)
+        submitted = st.form_submit_button("🚀 Submit Complaint", width="stretch")
 
     if submitted:
         # Validation
@@ -911,7 +913,7 @@ elif page == "⚡ Incidents & Clusters":
     with ctrl_col2:
         unlinked = db.get_unlinked_complaints()
         st.markdown("<div style='height:24px'></div>", unsafe_allow_html=True)
-        scan_clicked = st.button(f"🔍 Scan Unlinked ({len(unlinked)}) for Clusters", use_container_width=True)
+        scan_clicked = st.button(f"🔍 Scan Unlinked ({len(unlinked)}) for Clusters", width="stretch")
 
     if scan_clicked:
         candidates = cl.cluster_unlinked_complaints(unlinked, threshold=threshold)
@@ -959,7 +961,7 @@ elif page == "⚡ Incidents & Clusters":
                 "Recurrence": rec_txt,
                 "Admin Review": conf_txt,
             })
-        st.dataframe(pd.DataFrame(table_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(table_rows), width="stretch", hide_index=True)
 
         # Status filter
         view_status = st.radio(
@@ -998,17 +1000,17 @@ elif page == "⚡ Incidents & Clusters":
                     """, unsafe_allow_html=True)
                 with conf_col:
                     if not incident.get("confirmed"):
-                        if st.button("✅ Confirm Cluster", key=f"confirm_cl_{incident['id']}", use_container_width=True):
+                        if st.button("✅ Confirm Cluster", key=f"confirm_cl_{incident['id']}", width="stretch"):
                             db.confirm_incident_cluster(incident['id'])
                             st.success("Cluster confirmed!")
                             st.rerun()
                     if incident['status'] in ('Active', 'Reopened'):
-                        if st.button("🔎 Mark Investigating", key=f"inv_cl_{incident['id']}", use_container_width=True):
+                        if st.button("🔎 Mark Investigating", key=f"inv_cl_{incident['id']}", width="stretch"):
                             db.mark_incident_investigating(incident['id'])
                             st.success("Marked as Investigating!")
                             st.rerun()
                     if incident['status'] in ('Resolved', 'Recurrence'):
-                        if st.button("🔓 Reopen Cluster", key=f"reopen_cl_{incident['id']}", use_container_width=True):
+                        if st.button("🔓 Reopen Cluster", key=f"reopen_cl_{incident['id']}", width="stretch"):
                             db.reopen_incident(incident['id'], reason="Reopened for further investigation")
                             st.warning("Incident cluster reopened!")
                             st.rerun()
@@ -1105,7 +1107,7 @@ elif page == "⚡ Incidents & Clusters":
                             resolver = st.text_input("Resolved by / Department (optional)",
                                                      placeholder="e.g., Maintenance Team, IT Department")
                         with r_col2:
-                            res_date = st.date_input("Resolution date", value=datetime.utcnow().date(),
+                            res_date = st.date_input("Resolution date", value=datetime.now(timezone.utc).date(),
                                                      key=f"res_date_{incident['id']}")
                         with r_col3:
                             followup_st = st.selectbox(
@@ -1144,7 +1146,7 @@ elif page == "⚡ Incidents & Clusters":
                             resolver2 = st.text_input("Handled by / Department (optional)",
                                                       placeholder="e.g., IT Infrastructure Team")
                         with r2_col2:
-                            res_date2 = st.date_input("Resolution date", value=datetime.utcnow().date(),
+                            res_date2 = st.date_input("Resolution date", value=datetime.now(timezone.utc).date(),
                                                       key=f"res_date2_{incident['id']}")
                         fix_notes2 = st.text_area("Notes about what was actually fixed *",
                                                   placeholder="What underlying issue was addressed this time?")
@@ -1254,7 +1256,7 @@ elif page == "🔁 Recurrence Tracker":
                 """, unsafe_allow_html=True)
             with btn_col:
                 st.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
-                if st.button("🔓 Reopen Cluster", key=f"rec_reopen_{inc['id']}", use_container_width=True):
+                if st.button("🔓 Reopen Cluster", key=f"rec_reopen_{inc['id']}", width="stretch"):
                     db.reopen_incident(inc['id'], reason="Reopened from Recurrence Dashboard")
                     st.warning(f"Incident #{inc['id']} reopened!")
                     st.rerun()
@@ -1378,7 +1380,7 @@ elif page == "🧠 Root-Cause Intelligence":
         selected_inc = inc_options[selected_label]
         with btn_col:
             st.markdown("<div style='height:26px'></div>", unsafe_allow_html=True)
-            reanalyze = st.button("✨ Generate / Refresh Analysis", use_container_width=True)
+            reanalyze = st.button("✨ Generate / Refresh Analysis", width="stretch")
 
         cache_key = f"rci_report_{selected_inc['id']}"
         complaints = db.get_incident_complaints(selected_inc["id"])

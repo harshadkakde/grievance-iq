@@ -7,6 +7,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import pandas as pd
 from datetime import datetime
+import html
 import os
 from dotenv import load_dotenv
 
@@ -19,6 +20,7 @@ import clustering as cl
 from demo_data import seed_demo_data
 
 st.session_state.setdefault("similarity_threshold", cl.DEFAULT_SIMILARITY_THRESHOLD)
+st.session_state.setdefault("demo_mode", False)
 
 # ── Page config ────────────────────────────────────────────────────────────────
 st.set_page_config(
@@ -28,7 +30,8 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# ── Initialize DB ──────────────────────────────────────────────────────────────
+# ── Route to isolated Demo DB vs Real DB & Initialize ──────────────────────────
+db.DB_PATH = db.DEMO_DB_PATH if st.session_state["demo_mode"] else db.LIVE_DB_PATH
 db.init_db()
 
 # ── Custom CSS ─────────────────────────────────────────────────────────────────
@@ -165,38 +168,66 @@ div[data-testid="stDecoration"] { display: none; }
 .dot-resolved   { background: #22c55e; }
 .dot-failed     { background: #f97316; }
 .dot-recurrence { background: #a855f7; }
-.timeline-date  { font-size: 0.75rem; color: #64748b; font-weight: 600; }
+.timeline-date  { font-size: 0.78rem; color: #94a3b8; font-weight: 600; }
 .timeline-title { font-size: 0.9rem; font-weight: 700; color: #e2e8f0; margin-top: 2px; }
 .timeline-body  { font-size: 0.85rem; color: #cbd5e1; margin-top: 4px; }
-.timeline-note  { font-size: 0.8rem; color: #94a3b8; margin-top: 4px; }
+.timeline-note  { font-size: 0.82rem; color: #cbd5e1; margin-top: 4px; }
+
+@media (max-width: 768px) {
+    .metric-tile { padding: 0.8rem; margin-bottom: 0.5rem; }
+    .metric-value { font-size: 1.6rem; }
+    .card { padding: 0.9rem 1rem; }
+}
 </style>
 """, unsafe_allow_html=True)
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
-CATEGORIES = ["Electrical", "Plumbing", "Structural", "Cleanliness",
-              "Internet/WiFi", "Noise", "Pest", "Safety", "Other"]
+CATEGORIES = [
+    "Wi-Fi/network", "Water supply", "Electricity", "Classroom equipment",
+    "Cleanliness", "Hostel maintenance", "Transport", "Other facilities",
+]
 SEVERITIES = ["Low", "Medium", "High", "Critical"]
 LOCATIONS = [
-    "Hostel Block A", "Hostel Block B", "Girls Hostel",
-    "CS Department - Lab 201", "CS Department - Block B",
+    "Block B", "B wing", "Block B Lab", "Block B - 2nd Floor",
+    "Hostel Block A", "Girls Hostel", "CS Department - Lab 201",
+    "Academic Block - Room 204", "Academic Block - Room 206",
     "Main Canteen", "Library", "Sports Complex",
-    "Academic Block - 3rd Floor", "Boys Hostel - Common Room",
-    "Administrative Block", "Other"
+    "Campus Main Gate - Bus Stop", "Transport Yard", "Other",
 ]
 
 SEV_COLOR = {"Critical": "#ef4444", "High": "#f97316", "Medium": "#eab308", "Low": "#22c55e"}
 CONF_COLOR = {"High": "#22c55e", "Moderate": "#eab308", "Low": "#f97316", "Speculative": "#94a3b8"}
 
 
+def esc(val):
+    """Escapes user-supplied or DB text before rendering inside HTML blocks."""
+    return html.escape(str(val)) if val is not None else ""
+
+
+SEV_ICON = {"Critical": "🔴", "High": "🟠", "Medium": "🟡", "Low": "🟢"}
+STATUS_ICON = {
+    "Open": "🔵",
+    "In Progress": "🟡",
+    "Resolved": "✅",
+    "Closed": "🔒",
+    "Active": "🔵",
+    "Investigating": "🔎",
+    "Recurrence": "🔁",
+    "Reopened": "🔓",
+}
+
+
 def severity_badge(sev):
     cls = sev.lower().replace(" ", "")
-    return f'<span class="badge badge-{cls}">{sev}</span>'
+    ico = SEV_ICON.get(sev, "•")
+    return f'<span class="badge badge-{cls}">{ico} {esc(sev)}</span>'
 
 
 def status_badge(status):
     cls = status.lower().replace(" ", "")
-    return f'<span class="badge badge-{cls}">{status}</span>'
+    ico = STATUS_ICON.get(status, "•")
+    return f'<span class="badge badge-{cls}">{ico} {esc(status)}</span>'
 
 
 def metric_tile(value, label, color="#60a5fa"):
@@ -243,7 +274,7 @@ def render_incident_timeline(incident_id):
             )
             notes_parts = []
             if meta.get("fix_notes"):
-                notes_parts.append(f"<strong>Notes on fix:</strong> {meta['fix_notes']}")
+                notes_parts.append(f"<strong>Notes on fix:</strong> {esc(meta['fix_notes'])}")
             if recurred:
                 days = meta.get("days_until_recurrence")
                 days_txt = f" after {days} day(s)" if days is not None else ""
@@ -252,19 +283,19 @@ def render_incident_timeline(incident_id):
         else:
             dot_cls = "dot-recurrence"
             score_pct = int((meta.get("score") or 0) * 100)
-            badge_html = f'<span class="badge badge-recurrence">Recurrence ({score_pct}% match)</span>'
+            badge_html = f'<span class="badge badge-recurrence">🔁 Recurrence ({score_pct}% match)</span>'
             reason = meta.get("reason") or ""
-            extra_html = f'<div class="timeline-note">Why flagged: {reason}</div>' if reason else ""
+            extra_html = f'<div class="timeline-note">Why flagged: {esc(reason)}</div>' if reason else ""
 
         html_parts.append(f"""
         <div class="timeline-item">
           <div class="timeline-dot {dot_cls}"></div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <span class="timeline-date">🗓 {dt}</span>
+            <span class="timeline-date">🗓 {esc(dt)}</span>
             {badge_html}
           </div>
-          <div class="timeline-title">{ev['title']}</div>
-          <div class="timeline-body">{ev['detail']}</div>
+          <div class="timeline-title">{esc(ev['title'])}</div>
+          <div class="timeline-body">{esc(ev['detail'])}</div>
           {extra_html}
         </div>
         """)
@@ -277,10 +308,10 @@ def render_ai_analysis_card(analysis):
     is_gemini = analysis.get("source") == "gemini"
     badge_cls = "badge-active" if is_gemini else "badge-inprogress"
     badge_ico = "✨" if is_gemini else "⚙️"
-    kws = ", ".join(analysis.get("keywords") or []) or "none"
-    obs_items = "".join(f"<li>{item}</li>" for item in (analysis.get("observed_evidence") or []))
+    kws = esc(", ".join(analysis.get("keywords") or []) or "none")
+    obs_items = "".join(f"<li>{esc(item)}</li>" for item in (analysis.get("observed_evidence") or []))
     err_html = (
-        f'<div class="alert-warn" style="font-size:0.82rem;margin-top:6px;">ℹ {analysis["error_note"]}</div>'
+        f'<div class="alert-warn" style="font-size:0.82rem;margin-top:6px;">ℹ {esc(analysis["error_note"])}</div>'
         if analysis.get("error_note") else ""
     )
     conf_color = CONF_COLOR.get(analysis.get("confidence"), "#94a3b8")
@@ -289,19 +320,19 @@ def render_ai_analysis_card(analysis):
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <span style="font-weight:700;font-size:1rem;color:#60a5fa;">🧠 AI Intelligence Analysis</span>
-        <span class="badge {badge_cls}">{badge_ico} {analysis.get('source_label', 'Fallback Mode')}</span>
+        <span class="badge {badge_cls}">{badge_ico} {esc(analysis.get('source_label', 'Fallback Mode'))}</span>
       </div>
       {err_html}
       <div style="font-size:0.88rem;color:#e2e8f0;margin-bottom:8px;">
-        <strong>Summary:</strong> {analysis.get('summary', '')}
+        <strong>Summary:</strong> {esc(analysis.get('summary', ''))}
       </div>
-      <div style="font-size:0.82rem;color:#94a3b8;margin-bottom:10px;">
-        <strong>Category:</strong> {analysis.get('category')} &nbsp;|&nbsp;
-        <strong>Department:</strong> {analysis.get('department')} &nbsp;|&nbsp;
-        <strong>Suggested Severity:</strong> {analysis.get('severity_suggestion')} &nbsp;|&nbsp;
-        <strong>Extracted Location/Entity:</strong> {analysis.get('location_entity')}
+      <div style="font-size:0.82rem;color:#cbd5e1;margin-bottom:10px;">
+        <strong>Category:</strong> {esc(analysis.get('category'))} &nbsp;|&nbsp;
+        <strong>Department:</strong> {esc(analysis.get('department'))} &nbsp;|&nbsp;
+        <strong>Suggested Severity:</strong> {esc(analysis.get('severity_suggestion'))} &nbsp;|&nbsp;
+        <strong>Extracted Location/Entity:</strong> {esc(analysis.get('location_entity'))}
         <br><strong>Keywords:</strong> <code>{kws}</code>
-        <br><strong>Possible Related Issue:</strong> {analysis.get('possible_related_issue')}
+        <br><strong>Possible Related Issue:</strong> {esc(analysis.get('possible_related_issue'))}
       </div>
       <div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:0.75rem 1rem;margin-bottom:8px;">
         <div style="font-size:0.8rem;font-weight:700;color:#93c5fd;text-transform:uppercase;letter-spacing:.05em;">
@@ -314,13 +345,13 @@ def render_ai_analysis_card(analysis):
           🔬 AI Hypothesis (Not Confirmed)
         </div>
         <div style="font-size:0.88rem;color:#fef3c7;margin-top:4px;">
-          <strong>{analysis.get('probable_root_cause')}</strong>
+          <strong>{esc(analysis.get('probable_root_cause'))}</strong>
         </div>
-        <div style="font-size:0.8rem;color:{conf_color};margin-top:4px;">
-          <strong>Confidence:</strong> {analysis.get('confidence')} — {analysis.get('confidence_explanation')}
+        <div style="font-size:0.82rem;color:{conf_color};margin-top:4px;">
+          <strong>Confidence:</strong> {esc(analysis.get('confidence'))} — {esc(analysis.get('confidence_explanation'))}
         </div>
         <div style="font-size:0.84rem;color:#cbd5e1;margin-top:6px;">
-          <strong>Preventive Recommendation:</strong> {analysis.get('preventive_action')}
+          <strong>Preventive Recommendation:</strong> {esc(analysis.get('preventive_action'))}
         </div>
       </div>
     </div>
@@ -367,19 +398,62 @@ with st.sidebar:
 
     st.markdown("---")
 
-    # Demo data button
-    st.markdown('<div style="font-size:0.75rem;color:#475569;margin-bottom:8px;">JUDGE TOOLS</div>', unsafe_allow_html=True)
-    if st.button("🎬 Load Demo Dataset", use_container_width=True):
-        with st.spinner("Seeding demo data..."):
-            result = seed_demo_data()
-        st.success(f"✅ Loaded {result['complaints']} complaints, {result['incidents']} incidents, {result['recurrences']} recurrences")
-        st.rerun()
+    # Demo Mode controls (isolated from real user data)
+    st.markdown('<div style="font-size:0.75rem;color:#94a3b8;margin-bottom:8px;font-weight:700;">DEMO MODE (JUDGES)</div>', unsafe_allow_html=True)
+    if not st.session_state["demo_mode"]:
+        if st.button("🎬 Load Sample Dataset (Demo Mode)", use_container_width=True):
+            st.session_state["demo_mode"] = True
+            db.DB_PATH = db.DEMO_DB_PATH
+            with st.spinner("Loading 30 realistic campus complaints into isolated Demo Mode..."):
+                result = seed_demo_data()
+            st.session_state["candidate_clusters"] = []
+            st.success(f"✅ Demo Mode active: {result['complaints']} complaints, {result['incidents']} incidents, {result['recurrences']} recurrences")
+            st.rerun()
+    else:
+        st.markdown('<span class="badge badge-recurrence">🎬 DEMO MODE ACTIVE</span>', unsafe_allow_html=True)
+        d_col1, d_col2 = st.columns(2)
+        with d_col1:
+            if st.button("🔄 Reset Demo", use_container_width=True):
+                db.DB_PATH = db.DEMO_DB_PATH
+                seed_demo_data()
+                st.session_state["candidate_clusters"] = []
+                st.success("Demo data reset!")
+                st.rerun()
+        with d_col2:
+            if st.button("🚪 Exit Demo", use_container_width=True):
+                st.session_state["demo_mode"] = False
+                st.session_state["candidate_clusters"] = []
+                st.rerun()
+
+        with st.expander("📋 9-Step Judge Demo Script"):
+            st.markdown("""
+1. **Demo Mode** loaded (30 campus complaints).
+2. Open **📋 All Complaints** → filter `Wi-Fi/network` to show the 5 individually worded **Block B** complaints.
+3. Open **⚡ Incidents & Clusters** → click **🔍 Scan Unlinked** → **➕ Create & Confirm Incident Cluster**.
+4. Open the new **Block B** cluster.
+5. Open **🧠 Root-Cause Intelligence** → select the **Block B** cluster to view evidence & probable root cause.
+6. Show the **Preventive Action** recommendation.
+7. Back in **⚡ Incidents & Clusters** → mark it **Resolved** (e.g. `Router restarted`).
+8. Open **📝 Submit Complaint** → submit `"Wi-Fi disconnecting in Block B again"` at `Block B`.
+9. Observe the **⚠ Possible recurrence detected** alert & Resolution Memory timeline!
+            """)
 
     ai_status = ai.get_ai_mode_status()
     if ai_status["mode"] == "gemini":
         st.markdown(f'<div style="margin-top:8px"><span class="badge badge-active">✨ {ai_status["label"]}</span></div>', unsafe_allow_html=True)
     else:
         st.markdown(f'<div style="margin-top:8px"><span class="badge badge-inprogress">⚙️ {ai_status["label"]}</span></div>', unsafe_allow_html=True)
+
+
+# ── Prominent Demo Mode Banner ─────────────────────────────────────────────────
+if st.session_state["demo_mode"]:
+    st.markdown("""
+    <div style="background:linear-gradient(90deg,#312e81,#1e1b4b);border:1px solid #6366f1;border-radius:8px;padding:0.65rem 1rem;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;">
+      <span style="color:#e0e7ff;font-size:0.88rem;">
+        🎬 <strong>DEMO MODE ACTIVE</strong> — Exploring isolated 30-complaint campus sample dataset. Your real database (<code>grievanceiq.db</code>) is completely untouched.
+      </span>
+    </div>
+    """, unsafe_allow_html=True)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -575,9 +649,9 @@ elif page == "📝 Submit Complaint":
                     all_complaints = db.get_all_complaints()
                     related = sim.find_related_complaints(draft_complaint, all_complaints)
 
-                    # Check for recurrence against any incident with resolution memory
+                    # Check for recurrence against any incident with resolution memory (single batch query)
                     past_resolved = db.get_incidents_with_resolution_memory()
-                    inc_complaint_map = {i['id']: db.get_incident_complaints(i['id']) for i in past_resolved}
+                    inc_complaint_map = db.get_all_incident_complaints_map()
                     recurrence_match = sim.check_recurrence(draft_complaint, past_resolved, inc_complaint_map)
 
                     # Run validated AI analysis (Gemini if configured, else labeled Fallback Mode)

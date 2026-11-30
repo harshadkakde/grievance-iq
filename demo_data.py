@@ -1,175 +1,288 @@
 """
-GrievanceIQ - Demo Data Seeder
-Realistic college campus grievance data for judges.
+GrievanceIQ - Demo Data Seeder (30 Realistic Campus Complaints)
+Covers all 8 campus categories, paraphrased complaints, unrelated singletons,
+resolved incidents, and active recurrences for hackathon demonstration.
 """
-from database import (
-    get_conn, insert_complaint, create_incident,
-    link_complaint_to_incident, resolve_incident,
-    mark_incident_recurrence, get_all_incidents, get_incident_complaints
-)
-from similarity import find_related_complaints, check_recurrence
 from datetime import datetime, timedelta
 import random
 
+import database as db
+from similarity import map_department, generate_complaint_summary
+
 
 DEMO_COMPLAINTS = [
-    # WiFi cluster - will recur
+    # ── 1-5: Unlinked individually-worded Wi-Fi/network complaints in Block B (Demo Scenario Steps 2-9) ──
     {
-        "title": "WiFi down in Computer Science lab",
-        "description": "No internet connectivity in CS lab 201 since morning. All students affected. Cannot complete online exams.",
-        "location": "CS Department - Lab 201",
-        "category": "Internet/WiFi",
+        "title": "Wi-Fi isn't working in Block B",
+        "description": "Wi-Fi isn't working in Block B classrooms since 9 AM. Students cannot load course portals.",
+        "location": "Block B",
+        "category": "Wi-Fi/network",
+        "severity": "High",
+        "days_ago": 4,
+    },
+    {
+        "title": "Internet keeps disconnecting in B wing",
+        "description": "Internet keeps disconnecting in B wing every 10 minutes during lectures and lab sessions.",
+        "location": "B wing",
+        "category": "Wi-Fi/network",
+        "severity": "High",
+        "days_ago": 3,
+    },
+    {
+        "title": "Students cannot connect to the network near the lab",
+        "description": "Students cannot connect to the network near the Block B computer lab. Authentication times out.",
+        "location": "Block B Lab",
+        "category": "Wi-Fi/network",
         "severity": "Critical",
-        "days_ago": 30,
+        "days_ago": 2,
     },
     {
-        "title": "Network not working - Lab 201",
-        "description": "WiFi drops every 10 minutes in computer lab. Already reported but issue persists. Online assignment submissions failing.",
-        "location": "CS Department - Lab 201",
-        "category": "Internet/WiFi",
+        "title": "Wireless connection drops repeatedly in Block B",
+        "description": "Campus wireless signal shows connected with no internet access on Block B second floor.",
+        "location": "Block B - 2nd Floor",
+        "category": "Wi-Fi/network",
         "severity": "High",
-        "days_ago": 29,
+        "days_ago": 1,
     },
     {
-        "title": "Internet speed extremely slow in CS block",
-        "description": "Network almost unusable. Speed test shows 0.5 Mbps. Affects entire CS department second floor.",
-        "location": "CS Department - Block B",
-        "category": "Internet/WiFi",
-        "severity": "High",
-        "days_ago": 28,
+        "title": "Very slow internet speed in B wing study area",
+        "description": "Speed test shows under 0.5 Mbps in B wing. Online quiz submissions are failing.",
+        "location": "B wing",
+        "category": "Wi-Fi/network",
+        "severity": "Medium",
+        "days_ago": 1,
     },
 
-    # Electrical cluster - will recur
+    # ── 6-8: Earlier CS Lab Wi-Fi cluster (Resolved 20 days ago) ──
     {
-        "title": "Power outage in Hostel Block A",
-        "description": "Complete power failure in Block A rooms 101-150. No electricity since 2 AM. Fans and lights not working in extreme heat.",
-        "location": "Hostel Block A",
-        "category": "Electrical",
+        "title": "Wi-Fi down in CS Lab 201",
+        "description": "Complete wireless outage in CS Lab 201 during morning practical exam.",
+        "location": "CS Department - Lab 201",
+        "category": "Wi-Fi/network",
         "severity": "Critical",
         "days_ago": 25,
     },
     {
-        "title": "Frequent power cuts Block A hostel",
-        "description": "Power trips multiple times daily in Block A. MCB keeps tripping. Students unable to charge devices or study at night.",
-        "location": "Hostel Block A",
-        "category": "Electrical",
+        "title": "Network unavailable in CS Lab 201",
+        "description": "Lab 201 Wi-Fi router appears frozen. No student laptops can obtain an IP address.",
+        "location": "CS Department - Lab 201",
+        "category": "Wi-Fi/network",
         "severity": "High",
         "days_ago": 24,
     },
     {
-        "title": "Electrical sparks near switchboard room 115",
-        "description": "Sparks visible from switchboard in room 115. Burning smell. Very dangerous situation. Immediate attention needed.",
-        "location": "Hostel Block A - Room 115",
-        "category": "Electrical",
-        "severity": "Critical",
+        "title": "CS Department 2nd floor internet outage",
+        "description": "Entire CS second floor lost wireless connectivity after 11 AM.",
+        "location": "CS Department - Lab 201",
+        "category": "Wi-Fi/network",
+        "severity": "High",
         "days_ago": 23,
     },
 
-    # Plumbing cluster
+    # ── 9-10: Returning CS Lab Wi-Fi complaints (Recurrence!) ──
     {
-        "title": "Water leakage in girls hostel washroom",
-        "description": "Continuous water leakage from ceiling in ground floor washroom. Floor is slippery and waterlogged. Risk of falls.",
-        "location": "Girls Hostel - Ground Floor",
-        "category": "Plumbing",
-        "severity": "High",
-        "days_ago": 20,
-    },
-    {
-        "title": "Blocked drains - Girls hostel",
-        "description": "All washroom drains blocked on ground floor. Water not draining. Very unhygienic conditions. Foul smell.",
-        "location": "Girls Hostel - Ground Floor",
-        "category": "Plumbing",
-        "severity": "High",
-        "days_ago": 19,
-    },
-    {
-        "title": "No water supply in morning - Girls Hostel",
-        "description": "No water supply between 6-9 AM when demand is highest. Students miss morning routines before class.",
-        "location": "Girls Hostel",
-        "category": "Plumbing",
-        "severity": "Medium",
-        "days_ago": 18,
-    },
-
-    # Cleanliness cluster
-    {
-        "title": "Garbage not collected from canteen area",
-        "description": "Waste bins overflowing near college canteen for 3 days. Strong smell affecting dining. Stray animals attracted.",
-        "location": "Main Canteen",
-        "category": "Cleanliness",
-        "severity": "High",
-        "days_ago": 15,
-    },
-    {
-        "title": "Unhygienic conditions in canteen kitchen",
-        "description": "Canteen kitchen area visibly dirty. Food preparation in unsanitary conditions. Students falling sick after eating.",
-        "location": "Main Canteen",
-        "category": "Cleanliness",
-        "severity": "Critical",
-        "days_ago": 14,
-    },
-
-    # Recent recurrence WiFi
-    {
-        "title": "WiFi again not working in CS lab",
-        "description": "Same problem again! WiFi completely down in lab 201. This happens every month. Previous fix clearly did not work.",
+        "title": "Wi-Fi again not working in CS Lab 201",
+        "description": "Same issue returned in CS Lab 201! Wireless drops again during exam prep. Previous restart did not hold.",
         "location": "CS Department - Lab 201",
-        "category": "Internet/WiFi",
+        "category": "Wi-Fi/network",
         "severity": "Critical",
         "days_ago": 3,
     },
     {
-        "title": "Network down CS department second floor",
-        "description": "No internet on the entire second floor of CS building. Exams scheduled tomorrow. Urgent fix needed.",
-        "location": "CS Department - Block B",
-        "category": "Internet/WiFi",
-        "severity": "Critical",
+        "title": "CS Lab 201 network disconnecting repeatedly",
+        "description": "Internet disconnects every 15 minutes in CS Lab 201 just like last month.",
+        "location": "CS Department - Lab 201",
+        "category": "Wi-Fi/network",
+        "severity": "High",
         "days_ago": 2,
     },
 
-    # Recent recurrence Electrical
+    # ── 11-13: Hostel Block A Electricity (Resolved 18 days ago) ──
     {
-        "title": "Power trips again in Hostel Block A",
-        "description": "Block A electricity is tripping again. Same as last month. The electrician's repair was temporary. Need permanent fix.",
+        "title": "Power outage in Hostel Block A",
+        "description": "Complete power failure in Block A rooms 101-150 since 2 AM. Fans and lights off.",
         "location": "Hostel Block A",
-        "category": "Electrical",
+        "category": "Electricity",
+        "severity": "Critical",
+        "days_ago": 22,
+    },
+    {
+        "title": "Frequent MCB tripping in Block A hostel",
+        "description": "Main MCB trips multiple times every evening in Hostel Block A.",
+        "location": "Hostel Block A",
+        "category": "Electricity",
         "severity": "High",
-        "days_ago": 5,
+        "days_ago": 21,
+    },
+    {
+        "title": "Sparks from switchboard in Block A Room 115",
+        "description": "Sparks and burning smell from switchboard in Room 115. Immediate electrical check needed.",
+        "location": "Hostel Block A - Room 115",
+        "category": "Electricity",
+        "severity": "Critical",
+        "days_ago": 20,
     },
 
-    # Standalone noise complaint
+    # ── 14: Returning Hostel Block A Electricity complaint (Recurrence!) ──
     {
-        "title": "Loud music during exam preparation week",
-        "description": "Common room playing loud music until midnight during exam prep week. Disturbing students trying to study.",
-        "location": "Boys Hostel - Common Room",
-        "category": "Noise",
+        "title": "Power trips again in Hostel Block A",
+        "description": "Hostel Block A electricity is tripping again every night. Previous MCB replacement was temporary.",
+        "location": "Hostel Block A",
+        "category": "Electricity",
+        "severity": "High",
+        "days_ago": 4,
+    },
+
+    # ── 15-18: Water supply cluster (Girls Hostel - Active Investigating) ──
+    {
+        "title": "Water leakage in Girls Hostel washroom",
+        "description": "Continuous water leakage from ceiling riser pipe on ground floor washroom. Floor is slippery.",
+        "location": "Girls Hostel - Ground Floor",
+        "category": "Water supply",
+        "severity": "High",
+        "days_ago": 14,
+    },
+    {
+        "title": "Blocked washroom drains in Girls Hostel",
+        "description": "Ground floor washroom drains are clogged and water is backing up.",
+        "location": "Girls Hostel - Ground Floor",
+        "category": "Water supply",
+        "severity": "High",
+        "days_ago": 13,
+    },
+    {
+        "title": "No morning water supply in Girls Hostel",
+        "description": "Taps run dry between 6 AM and 9 AM when demand is highest.",
+        "location": "Girls Hostel",
+        "category": "Water supply",
+        "severity": "Medium",
+        "days_ago": 12,
+    },
+    {
+        "title": "Low water pressure on Girls Hostel 2nd floor",
+        "description": "Very weak water flow in 2nd floor washrooms all week.",
+        "location": "Girls Hostel",
+        "category": "Water supply",
+        "severity": "Medium",
+        "days_ago": 10,
+    },
+
+    # ── 19-21: Classroom equipment cluster (Academic Block - Active) ──
+    {
+        "title": "Projector not turning on in Room 204",
+        "description": "Ceiling projector in Academic Block Room 204 blinks red and shuts off after 2 minutes.",
+        "location": "Academic Block - Room 204",
+        "category": "Classroom equipment",
+        "severity": "High",
+        "days_ago": 9,
+    },
+    {
+        "title": "Smartboard HDMI connection failing in Room 204",
+        "description": "HDMI wall port in Room 204 shows no signal for faculty laptops.",
+        "location": "Academic Block - Room 204",
+        "category": "Classroom equipment",
+        "severity": "Medium",
+        "days_ago": 8,
+    },
+    {
+        "title": "Classroom AC & mic not working in Room 206",
+        "description": "Air conditioning unit blows warm air and wireless podium mic has no audio in Room 206.",
+        "location": "Academic Block - Room 206",
+        "category": "Classroom equipment",
         "severity": "Medium",
         "days_ago": 7,
     },
 
-    # Safety
+    # ── 22-24: Cleanliness cluster (Main Canteen - Active) ──
     {
-        "title": "Broken railing on 3rd floor corridor",
-        "description": "Railing on 3rd floor academic block is completely broken. Fall hazard. Students walking close to the edge.",
-        "location": "Academic Block - 3rd Floor",
-        "category": "Safety",
+        "title": "Overflowing garbage bins near Main Canteen",
+        "description": "Waste bins outside Main Canteen have not been cleared for 3 days. Foul smell.",
+        "location": "Main Canteen",
+        "category": "Cleanliness",
+        "severity": "High",
+        "days_ago": 11,
+    },
+    {
+        "title": "Unhygienic kitchen & dining floor in Main Canteen",
+        "description": "Dining tables and kitchen prep floor are dirty. Several students reported stomach upset.",
+        "location": "Main Canteen",
+        "category": "Cleanliness",
         "severity": "Critical",
         "days_ago": 10,
+    },
+    {
+        "title": "Pest & stray animal issue near Canteen waste area",
+        "description": "Uncollected food waste behind Main Canteen is attracting stray dogs and flies.",
+        "location": "Main Canteen",
+        "category": "Cleanliness",
+        "severity": "High",
+        "days_ago": 9,
+    },
+
+    # ── 25-27: Hostel maintenance & Transport (Resolved & Active) ──
+    {
+        "title": "Broken corridor door lock in Hostel Block A",
+        "description": "East wing corridor fire door latch in Block A is broken and does not close securely.",
+        "location": "Hostel Block A",
+        "category": "Hostel maintenance",
+        "severity": "Medium",
+        "days_ago": 16,
+    },
+    {
+        "title": "Torn window mosquito mesh in Girls Hostel Room 308",
+        "description": "Window mesh is torn allowing mosquitoes inside at night.",
+        "location": "Girls Hostel",
+        "category": "Hostel maintenance",
+        "severity": "Low",
+        "days_ago": 15,
+    },
+    {
+        "title": "Campus Shuttle Route 2 delayed every morning",
+        "description": "Route 2 morning bus arrives 25 minutes late at City Gate stop causing missed 9 AM classes.",
+        "location": "Campus Main Gate - Bus Stop",
+        "category": "Transport",
+        "severity": "Medium",
+        "days_ago": 6,
+    },
+
+    # ── 28-30: Unrelated standalone complaints across Other facilities / Transport ──
+    {
+        "title": "Library 2nd floor printer out of toner",
+        "description": "Student self-service printer on Library 2nd floor shows toner empty error.",
+        "location": "Library",
+        "category": "Other facilities",
+        "severity": "Low",
+        "days_ago": 5,
+    },
+    {
+        "title": "Broken staircase railing in Sports Complex",
+        "description": "Metal railing on the 3rd floor spectator stairs in Sports Complex is loose and unsafe.",
+        "location": "Sports Complex",
+        "category": "Other facilities",
+        "severity": "Critical",
+        "days_ago": 4,
+    },
+    {
+        "title": "Shuttle Bus #4 AC not cooling on afternoon trip",
+        "description": "AC compressor on Shuttle Bus #4 stopped working during the 4 PM return trip.",
+        "location": "Transport Yard",
+        "category": "Transport",
+        "severity": "Medium",
+        "days_ago": 3,
     },
 ]
 
 
 def adjust_timestamp(days_ago: int) -> str:
     base = datetime.utcnow() - timedelta(days=days_ago)
-    # Add some random hours
-    base += timedelta(hours=random.randint(6, 20), minutes=random.randint(0, 59))
+    base += timedelta(hours=random.randint(8, 19), minutes=random.randint(0, 59))
     return base.isoformat()
 
 
 def seed_demo_data():
-    """Insert demo data and build incidents with resolution memory."""
-    conn = get_conn()
-    # Wipe existing data
+    """Initializes and seeds the active DB with 30 realistic campus complaints."""
+    db.init_db()
+    conn = db.get_conn()
     conn.execute("DELETE FROM recurrence_events")
     conn.execute("DELETE FROM incident_links")
     conn.execute("DELETE FROM resolution_memory")
@@ -180,157 +293,144 @@ def seed_demo_data():
     conn.commit()
     conn.close()
 
-    # Insert all complaints with adjusted timestamps
-    from similarity import map_department, generate_complaint_summary
-    inserted_ids = []
     for c_data in DEMO_COMPLAINTS:
-        days = c_data.pop("days_ago")
+        days = c_data["days_ago"]
         ts = adjust_timestamp(days)
-        dept = map_department(c_data['category'])
+        dept = map_department(c_data["category"])
         summary = generate_complaint_summary(
-            c_data['title'], c_data['description'], c_data['location'], c_data['category']
+            c_data["title"], c_data["description"], c_data["location"], c_data["category"]
         )
-        conn = get_conn()
+        conn = db.get_conn()
         cur = conn.cursor()
         cur.execute("""
             INSERT INTO complaints (title, description, location, category, severity,
                                     status, assigned_department, ai_summary,
                                     created_at, updated_at)
             VALUES (?,?,?,?,?,'Open',?,?,?,?)
-        """, (c_data['title'], c_data['description'], c_data['location'],
-              c_data['category'], c_data['severity'], dept, summary, ts, ts))
+        """, (
+            c_data["title"], c_data["description"], c_data["location"],
+            c_data["category"], c_data["severity"], dept, summary, ts, ts,
+        ))
         cid = cur.lastrowid
         cur.execute("UPDATE complaints SET complaint_code=? WHERE id=?", (f"GRV-{cid:04d}", cid))
         conn.commit()
         conn.close()
-        inserted_ids.append(cid)
-        c_data['days_ago'] = days  # restore
 
-    # --- Build Incident 1: WiFi Cluster (original, now RESOLVED) ---
-    inc1_id = create_incident(
-        title="Recurring WiFi Outage - CS Department",
-        category="Internet/WiFi",
+    # Incident 1: CS Lab 201 Wi-Fi (Resolved 20 days ago -> Recurred via complaints 9, 10)
+    inc1_id = db.create_incident(
+        title="CS Lab 201 Wi-Fi Outage",
+        category="Wi-Fi/network",
         location="CS Department - Lab 201",
-        root_cause="AP overload due to high device density in lab 201; backhaul saturated during peak hours"
+        root_cause="Probable: AP overload or DHCP pool exhaustion during peak exam hours",
     )
-    for cid in [1, 2, 3]:
-        link_complaint_to_incident(cid, inc1_id, 0.85, "Same WiFi failure, CS lab 201 area")
+    db.confirm_incident_cluster(inc1_id)
+    for cid in [6, 7, 8]:
+        db.link_complaint_to_incident(cid, inc1_id, 0.88, "Same CS Lab 201 Wi-Fi outage")
 
-    # Resolve with a note
-    resolve_incident(
+    res_ts1 = adjust_timestamp(20)
+    db.resolve_incident(
         inc1_id,
-        action_taken="IT team restarted AP in lab 201. Increased bandwidth allocation for CS block. Advised students to use wired connections for exams.",
-        resolved_by="IT Infrastructure Team",
-        root_cause_note="Temporary AP overload resolved by restart; underlying bandwidth issue not addressed"
+        action_taken="Restarted Lab 201 access point and cleared DHCP leases.",
+        resolved_by="IT Infrastructure",
+        root_cause_note="Temporary AP restart; underlying capacity/hardware not audited",
+        resolved_at=res_ts1,
+        fix_notes="Power-cycled AP and advised wired backup for exams",
+        followup_status="Monitoring",
     )
-    # Backdate resolved_at
-    conn = get_conn()
-    resolved_ts = adjust_timestamp(25)
-    conn.execute("UPDATE incidents SET resolved_at=?, created_at=?, updated_at=? WHERE id=?",
-                 (resolved_ts, adjust_timestamp(30), resolved_ts, inc1_id))
-    conn.execute("UPDATE resolution_memory SET resolved_at=? WHERE incident_id=?",
-                 (resolved_ts, inc1_id))
-    conn.commit()
-    conn.close()
+    for cid in [9, 10]:
+        db.link_complaint_to_incident(cid, inc1_id, 0.90, "Recurrence: same category (Wi-Fi/network); exact location match (CS Department - Lab 201)")
+        db.mark_incident_recurrence(
+            inc1_id,
+            days=17,
+            trigger_complaint_id=cid,
+            similarity_score=0.90,
+            match_reason="same category (Wi-Fi/network); exact location (CS Department - Lab 201)",
+        )
 
-    # --- Build Incident 2: Electrical (RESOLVED) ---
-    inc2_id = create_incident(
-        title="Power Failure & Electrical Hazard - Hostel Block A",
-        category="Electrical",
+    # Incident 2: Hostel Block A Electricity (Resolved 18 days ago -> Recurred via complaint 14)
+    inc2_id = db.create_incident(
+        title="Hostel Block A Power Failure & MCB Tripping",
+        category="Electricity",
         location="Hostel Block A",
-        root_cause="Overloaded MCB panel in Block A due to unauthorized high-wattage appliances; aging wiring"
+        root_cause="Probable: Overloaded MCB distribution panel and aging wiring",
     )
-    for cid in [4, 5, 6]:
-        link_complaint_to_incident(cid, inc2_id, 0.88, "Same electrical failure, Block A")
+    db.confirm_incident_cluster(inc2_id)
+    for cid in [11, 12, 13]:
+        db.link_complaint_to_incident(cid, inc2_id, 0.86, "Same Block A electrical tripping")
 
-    resolve_incident(
+    res_ts2 = adjust_timestamp(18)
+    db.resolve_incident(
         inc2_id,
-        action_taken="MCB replaced. Students warned against using high-wattage appliances. Electrician patched wiring in room 115.",
-        resolved_by="Maintenance Department",
-        root_cause_note="MCB replaced but root cause (aging wiring infrastructure) not permanently fixed"
+        action_taken="Replaced tripped MCB and patched Room 115 switchboard.",
+        resolved_by="Electrical Maintenance",
+        root_cause_note="MCB replaced; aging feeder wiring not replaced",
+        resolved_at=res_ts2,
+        fix_notes="Installed replacement MCB on Block A panel",
+        followup_status="Monitoring",
     )
-    conn = get_conn()
-    resolved_ts2 = adjust_timestamp(20)
-    conn.execute("UPDATE incidents SET resolved_at=?, created_at=?, updated_at=? WHERE id=?",
-                 (resolved_ts2, adjust_timestamp(25), resolved_ts2, inc2_id))
-    conn.execute("UPDATE resolution_memory SET resolved_at=? WHERE incident_id=?",
-                 (resolved_ts2, inc2_id))
-    conn.commit()
-    conn.close()
+    db.link_complaint_to_incident(14, inc2_id, 0.85, "Recurrence: same category (Electricity); exact location (Hostel Block A)")
+    db.mark_incident_recurrence(
+        inc2_id,
+        days=14,
+        trigger_complaint_id=14,
+        similarity_score=0.85,
+        match_reason="same category (Electricity); exact location (Hostel Block A)",
+    )
 
-    # --- Build Incident 3: Plumbing (ACTIVE) ---
-    inc3_id = create_incident(
-        title="Plumbing Failure - Girls Hostel Ground Floor",
-        category="Plumbing",
+    # Incident 3: Girls Hostel Water supply (Investigating)
+    inc3_id = db.create_incident(
+        title="Girls Hostel Water Supply & Leakage",
+        category="Water supply",
         location="Girls Hostel - Ground Floor",
-        root_cause="Blocked drains and ceiling leakage possibly from pipe failure on upper floor"
+        root_cause="Probable: Concealed riser pipe leak and morning pump schedule mismatch",
     )
-    for cid in [7, 8, 9]:
-        link_complaint_to_incident(cid, inc3_id, 0.80, "Same plumbing issue, Girls Hostel")
-    conn = get_conn()
-    conn.execute("UPDATE incidents SET created_at=?, updated_at=? WHERE id=?",
-                 (adjust_timestamp(20), adjust_timestamp(18), inc3_id))
-    conn.commit()
-    conn.close()
+    for cid in [15, 16, 17, 18]:
+        db.link_complaint_to_incident(cid, inc3_id, 0.82, "Same Girls Hostel water supply cluster")
+    db.mark_incident_investigating(inc3_id)
 
-    # --- Build Incident 4: Canteen Cleanliness (ACTIVE) ---
-    inc4_id = create_incident(
-        title="Unhygienic Conditions - Main Canteen",
+    # Incident 4: Academic Block Classroom equipment (Active)
+    inc4_id = db.create_incident(
+        title="Academic Block AV & Projector Failures",
+        category="Classroom equipment",
+        location="Academic Block - Room 204",
+        root_cause="Probable: Aging projector/HDMI distribution hardware",
+    )
+    for cid in [19, 20, 21]:
+        db.link_complaint_to_incident(cid, inc4_id, 0.78, "Same Academic Block classroom equipment cluster")
+
+    # Incident 5: Main Canteen Cleanliness (Active)
+    inc5_id = db.create_incident(
+        title="Main Canteen Waste & Hygiene Backlog",
         category="Cleanliness",
         location="Main Canteen",
-        root_cause="Waste collection schedule insufficient for canteen load; kitchen hygiene policy not enforced"
+        root_cause="Probable: Insufficient waste collection frequency for canteen load",
     )
-    for cid in [10, 11]:
-        link_complaint_to_incident(cid, inc4_id, 0.78, "Same cleanliness issue, Canteen")
-    conn = get_conn()
-    conn.execute("UPDATE incidents SET created_at=?, updated_at=? WHERE id=?",
-                 (adjust_timestamp(15), adjust_timestamp(14), inc4_id))
-    conn.commit()
-    conn.close()
+    for cid in [22, 23, 24]:
+        db.link_complaint_to_incident(cid, inc5_id, 0.84, "Same Main Canteen cleanliness cluster")
 
-    # --- Build Incident 5: WiFi Recurrence (new active incident) ---
-    inc5_id = create_incident(
-        title="WiFi Recurrence - CS Department (Month 2)",
-        category="Internet/WiFi",
-        location="CS Department - Lab 201",
-        root_cause="RECURRENCE: Previous resolution (AP restart) did not address underlying bandwidth infrastructure"
-    )
-    for cid in [12, 13]:
-        link_complaint_to_incident(cid, inc5_id, 0.90, "Recurrence of WiFi failure, CS department")
-
-    # Mark previous incident as recurred
-    mark_incident_recurrence(inc1_id, days=27)
-
-    # Mark new incident as Recurrence status
-    conn = get_conn()
-    conn.execute("UPDATE incidents SET status='Recurrence', recurrence_count=1, created_at=?, updated_at=? WHERE id=?",
-                 (adjust_timestamp(3), adjust_timestamp(2), inc5_id))
-    conn.commit()
-    conn.close()
-
-    # --- Build Incident 6: Electrical Recurrence ---
-    inc6_id = create_incident(
-        title="Power Failure Recurrence - Hostel Block A",
-        category="Electrical",
+    # Incident 6: Hostel Maintenance (Resolved and holding)
+    inc6_id = db.create_incident(
+        title="Hostel Fixture Repairs (Block A & Girls Hostel)",
+        category="Hostel maintenance",
         location="Hostel Block A",
-        root_cause="RECURRENCE: MCB patch insufficient; aging wiring infrastructure requires full replacement"
+        root_cause="Routine hardware wear on door latch and window mesh",
     )
-    link_complaint_to_incident(14, inc6_id, 0.88, "Recurrence of Block A electrical failure")
-    mark_incident_recurrence(inc2_id, days=15)
-    conn = get_conn()
-    conn.execute("UPDATE incidents SET status='Recurrence', recurrence_count=1, created_at=?, updated_at=? WHERE id=?",
-                 (adjust_timestamp(5), adjust_timestamp(5), inc6_id))
-    conn.commit()
-    conn.close()
-
-    # Standalone complaints (noise, safety) remain unlinked / open
-    conn = get_conn()
-    conn.execute("UPDATE complaints SET status='Open' WHERE id IN (15,16)")
-    conn.commit()
-    conn.close()
+    db.confirm_incident_cluster(inc6_id)
+    for cid in [25, 26]:
+        db.link_complaint_to_incident(cid, inc6_id, 0.68, "Hostel maintenance batch")
+    db.resolve_incident(
+        inc6_id,
+        action_taken="Replaced fire-door latch in Block A and installed new window mesh in Room 308.",
+        resolved_by="Hostel Estate & Maintenance",
+        root_cause_note="Routine wear resolved with new hardware",
+        resolved_at=adjust_timestamp(12),
+        fix_notes="Hardware replaced and verified by hostel warden",
+        followup_status="Verified Holding",
+    )
 
     return {
         "complaints": len(DEMO_COMPLAINTS),
         "incidents": 6,
         "recurrences": 2,
+        "unlinked_demo_cluster": 5,
     }

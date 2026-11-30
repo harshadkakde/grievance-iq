@@ -86,17 +86,21 @@ def compute_similarity(c1: Dict, c2: Dict) -> Tuple[float, str]:
 SIMILARITY_THRESHOLD = 0.30   # complaints above this are "related"
 
 
-def find_related_complaints(new_complaint: Dict, existing_complaints: List[Dict]) -> List[Dict]:
+def find_related_complaints(new_complaint: Dict, existing_complaints: List[Dict],
+                            threshold: float = SIMILARITY_THRESHOLD) -> List[Dict]:
     """
     Returns list of dicts with keys: complaint, score, reason
+    Reuses clustering.compute_semantic_similarity to avoid duplicate scoring logic.
     """
+    import clustering as cl
+
     results = []
     for c in existing_complaints:
         if c['id'] == new_complaint.get('id'):
             continue
-        score, reason = compute_similarity(new_complaint, c)
-        if score >= SIMILARITY_THRESHOLD:
-            results.append({'complaint': c, 'score': score, 'reason': reason})
+        sem = cl.compute_semantic_similarity(new_complaint, c)
+        if sem['score'] >= threshold:
+            results.append({'complaint': c, 'score': sem['score'], 'reason': sem['reason']})
     results.sort(key=lambda x: x['score'], reverse=True)
     return results
 
@@ -104,15 +108,50 @@ def find_related_complaints(new_complaint: Dict, existing_complaints: List[Dict]
 # ── Root-cause hypothesis ──────────────────────────────────────────────────────
 
 CATEGORY_HYPOTHESES = {
+    "Wi-Fi/network": [
+        ("Shared access-point overload or backhaul saturation in affected block", 0.75),
+        ("Network switch/router hardware or firmware fault", 0.65),
+        ("RF channel interference or coverage dead zone", 0.55),
+    ],
+    "Internet/WiFi": [
+        ("AP overloaded due to high device density", 0.70),
+        ("Backhaul bandwidth saturation", 0.60),
+        ("Outdated firmware or hardware failure", 0.50),
+    ],
+    "Electricity": [
+        ("Overloaded circuit/MCB or aging building wiring", 0.75),
+        ("Faulty switchboard fixtures or loose busbar connections", 0.60),
+        ("Main distribution panel load imbalance", 0.50),
+    ],
     "Electrical": [
         ("Overloaded circuit or aging wiring", 0.75),
         ("Faulty fixtures or loose connections", 0.60),
         ("Power supply instability from main panel", 0.45),
     ],
+    "Water supply": [
+        ("Main riser pipe leakage or valve failure", 0.75),
+        ("Pump schedule mismatch with peak morning demand", 0.65),
+        ("Drainage blockage or tank supply pressure drop", 0.55),
+    ],
     "Plumbing": [
         ("Pipe corrosion or aging infrastructure", 0.70),
         ("Blockage due to debris accumulation", 0.65),
         ("Valve failure or pressure fluctuation", 0.50),
+    ],
+    "Classroom equipment": [
+        ("Aging AV/projector hardware or loose HDMI/power cabling", 0.75),
+        ("Preventive maintenance backlog across lecture rooms", 0.65),
+        ("HVAC/cooling filter clogging or thermostat fault", 0.55),
+    ],
+    "Hostel maintenance": [
+        ("Deferred preventive maintenance in high-occupancy hostel blocks", 0.75),
+        ("Wear-and-tear on door locks, lighting, and corridor fixtures", 0.65),
+        ("Delayed vendor spare-parts replacement", 0.50),
+    ],
+    "Transport": [
+        ("Fleet scheduling gap during peak morning/evening classes", 0.75),
+        ("Vehicle mechanical/AC maintenance backlog", 0.65),
+        ("Route capacity mismatch with student commuter volume", 0.55),
     ],
     "Structural": [
         ("Foundation settlement or water ingress", 0.65),
@@ -123,11 +162,6 @@ CATEGORY_HYPOTHESES = {
         ("Insufficient cleaning frequency for area load", 0.75),
         ("Understaffed housekeeping team", 0.60),
         ("Waste bin capacity mismatch with usage", 0.55),
-    ],
-    "Internet/WiFi": [
-        ("AP overloaded due to high device density", 0.70),
-        ("Backhaul bandwidth saturation", 0.60),
-        ("Outdated firmware or hardware failure", 0.50),
     ],
     "Noise": [
         ("Policy enforcement gaps during restricted hours", 0.70),
@@ -219,10 +253,17 @@ def confidence_label(conf: float) -> str:
 # ── Category Classification, Department Routing & Summary ──────────────────────
 
 CATEGORY_KEYWORDS = {
+    "Wi-Fi/network": {"wifi", "wi-fi", "internet", "network", "router", "ap", "bandwidth", "slow", "disconnecting", "mbps", "lan", "ethernet", "ssid", "wireless"},
+    "Water supply": {"water", "leak", "leakage", "pipe", "drain", "drains", "blocked", "washroom", "toilet", "tap", "sink", "sewage", "plumbing", "pressure", "tank"},
+    "Electricity": {"power", "electricity", "outage", "mcb", "trip", "tripping", "switchboard", "spark", "sparks", "wiring", "voltage", "fan", "light", "lights", "short", "blackout"},
+    "Classroom equipment": {"projector", "smartboard", "board", "hdmi", "mic", "microphone", "speaker", "ac", "air", "desk", "bench", "classroom", "lecture", "screen"},
+    "Cleanliness": {"garbage", "waste", "dirty", "unhygienic", "clean", "cleaning", "trash", "bin", "bins", "smell", "sanitation", "housekeeping", "kitchen"},
+    "Hostel maintenance": {"hostel", "latch", "lock", "door", "window", "mesh", "corridor", "bed", "cupboard", "wardrobe", "room"},
+    "Transport": {"bus", "shuttle", "transport", "route", "driver", "late", "delay", "commute", "stop"},
+    "Other facilities": {"library", "printer", "toner", "canteen", "gym", "sports", "railing", "auditorium", "parking"},
     "Internet/WiFi": {"wifi", "wi-fi", "internet", "network", "router", "ap", "bandwidth", "slow", "disconnecting", "mbps", "lan", "ethernet", "ssid"},
     "Electrical": {"power", "electricity", "outage", "mcb", "trip", "tripping", "switchboard", "spark", "sparks", "wiring", "voltage", "fan", "light", "lights", "short"},
     "Plumbing": {"water", "leak", "leakage", "pipe", "drain", "drains", "blocked", "washroom", "toilet", "tap", "sink", "sewage", "plumbing"},
-    "Cleanliness": {"garbage", "waste", "dirty", "unhygienic", "clean", "cleaning", "trash", "bin", "bins", "smell", "sanitation", "housekeeping", "kitchen"},
     "Structural": {"wall", "ceiling", "crack", "cracks", "roof", "floor", "door", "window", "tile", "plaster", "seepage"},
     "Noise": {"noise", "loud", "music", "disturbing", "sound", "party", "speaker"},
     "Pest": {"pest", "rat", "rats", "cockroach", "mosquito", "insects", "termite", "ant", "ants"},
@@ -230,10 +271,17 @@ CATEGORY_KEYWORDS = {
 }
 
 DEPARTMENT_MAP = {
+    "Wi-Fi/network": "IT Infrastructure",
+    "Water supply": "Plumbing & Water Works",
+    "Electricity": "Electrical Maintenance",
+    "Classroom equipment": "Academic Facilities & AV Support",
+    "Cleanliness": "Housekeeping & Sanitation",
+    "Hostel maintenance": "Hostel Estate & Maintenance",
+    "Transport": "Campus Transport Office",
+    "Other facilities": "General Campus Facilities",
     "Internet/WiFi": "IT Infrastructure",
     "Electrical": "Electrical Maintenance",
     "Plumbing": "Plumbing & Water Works",
-    "Cleanliness": "Housekeeping & Sanitation",
     "Structural": "Civil & Structural Works",
     "Noise": "Hostel & Campus Discipline",
     "Pest": "Pest Control & Sanitation",
@@ -279,6 +327,41 @@ def generate_complaint_summary(title: str, description: str, location: str, cate
 RECURRENCE_THRESHOLD = 0.35
 
 FOLLOWUP_INVESTIGATIONS = {
+    "Wi-Fi/network": [
+        "Inspect network hardware health (router/switch thermal logs, port errors, power supply)",
+        "Audit access-point capacity & concurrent client density during peak class/exam hours",
+        "Test access-point RF coverage, channel interference, and dead zones in the affected block",
+        "Review DHCP lease pool exhaustion, DNS timeouts, and upstream backhaul logs",
+    ],
+    "Water supply": [
+        "Trace upstream supply/drainage lines (upper-floor risers or main stack) rather than surface patching",
+        "Perform pressure & leak-detection testing inside concealed pipe shafts",
+        "Audit pump schedules and tank-level valve controls during peak morning hours",
+    ],
+    "Electricity": [
+        "Inspect main distribution board, MCB ratings, and phase load balance (not just a single breaker reset)",
+        "Test for aging or degraded wiring insulation and loose busbar joints",
+        "Audit unauthorized high-wattage appliance loads on the affected circuit",
+    ],
+    "Classroom equipment": [
+        "Inspect shared AV switchers, ceiling projector mounts, and power/HDMI distribution boxes",
+        "Audit preventive maintenance schedules across adjacent classrooms in the same block",
+        "Check HVAC/cooling filters and power surge protection in lecture halls",
+    ],
+    "Hostel maintenance": [
+        "Conduct a block-wide fixture & hardware inspection rather than single-room spot repairs",
+        "Review vendor SLA turnaround and spare-parts inventory for hostel fittings",
+        "Check for underlying moisture, electrical, or structural wear causing repeat fixture failures",
+    ],
+    "Transport": [
+        "Audit shuttle departure logs, route timings, and peak-hour passenger load",
+        "Schedule preventive mechanical and AC servicing for high-mileage campus buses",
+        "Evaluate backup vehicle dispatch protocols during breakdowns",
+    ],
+    "Other facilities": [
+        "Inspect facility usage logs and preventive maintenance checklists",
+        "Verify vendor/staffing coverage for the affected campus facility",
+    ],
     "Internet/WiFi": [
         "Inspect network hardware health (router/switch thermal logs, port errors, power supply)",
         "Audit access-point capacity & concurrent client density during peak class/exam hours",

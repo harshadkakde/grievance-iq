@@ -7,7 +7,9 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-DB_PATH = Path(__file__).parent / "grievanceiq.db"
+LIVE_DB_PATH = Path(__file__).parent / "grievanceiq.db"
+DEMO_DB_PATH = Path(__file__).parent / "grievanceiq_demo.db"
+DB_PATH = LIVE_DB_PATH
 
 
 def get_conn():
@@ -369,6 +371,24 @@ def get_incident_complaints(iid):
     """, (iid,)).fetchall()
     conn.close()
     return [dict(r) for r in rows]
+
+
+def get_all_incident_complaints_map():
+    """Single-query batch fetch returning {incident_id: [complaint_dicts]} to avoid N+1 queries."""
+    conn = get_conn()
+    rows = conn.execute("""
+        SELECT c.*, il.incident_id as link_incident_id, il.similarity_score, il.link_reason
+        FROM complaints c
+        JOIN incident_links il ON il.complaint_id = c.id
+        ORDER BY c.created_at
+    """).fetchall()
+    conn.close()
+    grouped = {}
+    for r in rows:
+        d = dict(r)
+        iid = d.pop("link_incident_id")
+        grouped.setdefault(iid, []).append(d)
+    return grouped
 
 
 def resolve_incident(iid, action_taken, resolved_by="", root_cause_note="",

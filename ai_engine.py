@@ -18,7 +18,9 @@ import similarity as sim
 load_dotenv()
 
 VALID_CATEGORIES = [
-    "Electrical", "Plumbing", "Structural", "Cleanliness",
+    "Wi-Fi/network", "Water supply", "Electricity", "Classroom equipment",
+    "Cleanliness", "Hostel maintenance", "Transport", "Other facilities",
+    "Electrical", "Plumbing", "Structural",
     "Internet/WiFi", "Noise", "Pest", "Safety", "Other",
 ]
 VALID_SEVERITIES = ["Low", "Medium", "High", "Critical"]
@@ -234,9 +236,9 @@ def validate_ai_analysis(raw: Any, fallback: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def _call_gemini_json(prompt: str) -> Dict[str, Any]:
+def _post_gemini_json(prompt: str, response_schema: Dict[str, Any], timeout: int = 16) -> Dict[str, Any]:
     """
-    Calls the Gemini REST API requesting structured JSON output.
+    Shared Gemini REST helper requesting structured JSON output.
     Raises ValueError/RuntimeError on network, auth, or parse failure (never leaks API key).
     """
     api_key = _get_api_key()
@@ -248,29 +250,7 @@ def _call_gemini_json(prompt: str) -> Dict[str, Any]:
         "generationConfig": {
             "temperature": 0.2,
             "responseMimeType": "application/json",
-            "responseSchema": {
-                "type": "OBJECT",
-                "properties": {
-                    "summary": {"type": "STRING"},
-                    "category": {"type": "STRING", "enum": VALID_CATEGORIES},
-                    "department": {"type": "STRING"},
-                    "keywords": {"type": "ARRAY", "items": {"type": "STRING"}},
-                    "severity_suggestion": {"type": "STRING", "enum": VALID_SEVERITIES},
-                    "location_entity": {"type": "STRING"},
-                    "possible_related_issue": {"type": "STRING"},
-                    "probable_root_cause": {"type": "STRING"},
-                    "confidence": {"type": "STRING", "enum": VALID_CONFIDENCE},
-                    "confidence_explanation": {"type": "STRING"},
-                    "observed_evidence": {"type": "ARRAY", "items": {"type": "STRING"}},
-                    "preventive_action": {"type": "STRING"},
-                },
-                "required": [
-                    "summary", "category", "department", "keywords",
-                    "severity_suggestion", "location_entity", "possible_related_issue",
-                    "probable_root_cause", "confidence", "confidence_explanation",
-                    "observed_evidence", "preventive_action",
-                ],
-            },
+            "responseSchema": response_schema,
         },
     }
 
@@ -282,7 +262,7 @@ def _call_gemini_json(prompt: str) -> Dict[str, Any]:
     )
 
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             body = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         raise RuntimeError(f"Gemini API HTTP {exc.code}") from None
@@ -296,6 +276,33 @@ def _call_gemini_json(prompt: str) -> Dict[str, Any]:
         return json.loads(text)
     except (KeyError, IndexError, TypeError, json.JSONDecodeError):
         raise RuntimeError("Gemini returned invalid JSON structure") from None
+
+
+def _call_gemini_json(prompt: str) -> Dict[str, Any]:
+    schema = {
+        "type": "OBJECT",
+        "properties": {
+            "summary": {"type": "STRING"},
+            "category": {"type": "STRING", "enum": VALID_CATEGORIES},
+            "department": {"type": "STRING"},
+            "keywords": {"type": "ARRAY", "items": {"type": "STRING"}},
+            "severity_suggestion": {"type": "STRING", "enum": VALID_SEVERITIES},
+            "location_entity": {"type": "STRING"},
+            "possible_related_issue": {"type": "STRING"},
+            "probable_root_cause": {"type": "STRING"},
+            "confidence": {"type": "STRING", "enum": VALID_CONFIDENCE},
+            "confidence_explanation": {"type": "STRING"},
+            "observed_evidence": {"type": "ARRAY", "items": {"type": "STRING"}},
+            "preventive_action": {"type": "STRING"},
+        },
+        "required": [
+            "summary", "category", "department", "keywords",
+            "severity_suggestion", "location_entity", "possible_related_issue",
+            "probable_root_cause", "confidence", "confidence_explanation",
+            "observed_evidence", "preventive_action",
+        ],
+    }
+    return _post_gemini_json(prompt, schema, timeout=15)
 
 
 def analyze_complaint(
@@ -434,6 +441,13 @@ RESOLUTION HISTORY:
 # ── Root-Cause Intelligence (10-field structured cluster analysis) ─────────────
 
 _IMPACT_BY_CATEGORY = {
+    "Wi-Fi/network": "Disruption to online exams, classes, lab coursework, and faculty/student productivity.",
+    "Water supply": "Water shortage, slippery floor/fall hazards, hygiene degradation, and structural dampness.",
+    "Electricity": "Safety hazard (fire/shock risk), disruption to hostel/lab operations, and equipment damage.",
+    "Classroom equipment": "Cancelled or delayed lectures, degraded teaching quality, and unusable lab/AV sessions.",
+    "Hostel maintenance": "Reduced student safety/comfort, security gaps, and escalating maintenance backlog.",
+    "Transport": "Late student/faculty arrivals, missed morning classes, and overcrowded shuttles.",
+    "Other facilities": "Disruption to library, sports, or shared campus services and rising student dissatisfaction.",
     "Internet/WiFi": "Disruption to online exams, classes, lab coursework, and faculty/student productivity.",
     "Electrical": "Safety hazard (fire/shock risk), disruption to hostel living conditions, and equipment damage.",
     "Plumbing": "Water wastage, slippery floor/fall hazards, hygiene degradation, and structural dampness.",
@@ -573,53 +587,29 @@ def validate_root_cause_intelligence(raw: Any, fallback: Dict[str, Any]) -> Dict
 
 
 def _call_gemini_rci_json(prompt: str) -> Dict[str, Any]:
-    api_key = _get_api_key()
-    if not api_key:
-        raise ValueError("GEMINI_API_KEY not configured")
-
-    payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "temperature": 0.2,
-            "responseMimeType": "application/json",
-            "responseSchema": {
-                "type": "OBJECT",
-                "properties": {
-                    "problem_summary": {"type": "STRING"},
-                    "observed_pattern": {"type": "STRING"},
-                    "supporting_evidence": {"type": "ARRAY", "items": {"type": "STRING"}},
-                    "probable_root_cause": {"type": "STRING"},
-                    "confidence_level": {"type": "STRING", "enum": ["Low", "Medium", "High"]},
-                    "confidence_explanation": {"type": "STRING"},
-                    "alternative_possible_causes": {"type": "ARRAY", "items": {"type": "STRING"}},
-                    "recommended_investigation": {"type": "ARRAY", "items": {"type": "STRING"}},
-                    "preventive_action": {"type": "STRING"},
-                    "responsible_department": {"type": "STRING"},
-                    "potential_impact": {"type": "STRING"},
-                },
-                "required": [
-                    "problem_summary", "observed_pattern", "supporting_evidence",
-                    "probable_root_cause", "confidence_level", "confidence_explanation",
-                    "alternative_possible_causes", "recommended_investigation",
-                    "preventive_action", "responsible_department", "potential_impact",
-                ],
-            },
+    schema = {
+        "type": "OBJECT",
+        "properties": {
+            "problem_summary": {"type": "STRING"},
+            "observed_pattern": {"type": "STRING"},
+            "supporting_evidence": {"type": "ARRAY", "items": {"type": "STRING"}},
+            "probable_root_cause": {"type": "STRING"},
+            "confidence_level": {"type": "STRING", "enum": ["Low", "Medium", "High"]},
+            "confidence_explanation": {"type": "STRING"},
+            "alternative_possible_causes": {"type": "ARRAY", "items": {"type": "STRING"}},
+            "recommended_investigation": {"type": "ARRAY", "items": {"type": "STRING"}},
+            "preventive_action": {"type": "STRING"},
+            "responsible_department": {"type": "STRING"},
+            "potential_impact": {"type": "STRING"},
         },
+        "required": [
+            "problem_summary", "observed_pattern", "supporting_evidence",
+            "probable_root_cause", "confidence_level", "confidence_explanation",
+            "alternative_possible_causes", "recommended_investigation",
+            "preventive_action", "responsible_department", "potential_impact",
+        ],
     }
-
-    req = urllib.request.Request(
-        f"{GEMINI_ENDPOINT}?key={api_key}",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=18) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
-        text = body["candidates"][0]["content"]["parts"][0]["text"]
-        return json.loads(text)
-    except Exception:
-        raise RuntimeError("Gemini Root-Cause Intelligence request failed") from None
+    return _post_gemini_json(prompt, schema, timeout=18)
 
 
 def generate_root_cause_intelligence(

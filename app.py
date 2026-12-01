@@ -462,8 +462,9 @@ def render_language_buttons(prefix: str, active_lang: str):
 
 def metric_tile(value, label, color="#1d4ed8", hint=""):
     hint_html = f'<div class="metric-hint">{esc(hint)}</div>' if hint else ""
+    aria = f"{value} {label}" + (f" — {hint}" if hint else "")
     return f"""
-    <div class="metric-tile">
+    <div class="metric-tile" role="group" aria-label="{esc(aria)}">
         <div class="metric-value" style="color:{color}">{value}</div>
         <div class="metric-label">{esc(label)}</div>
         {hint_html}
@@ -471,23 +472,26 @@ def metric_tile(value, label, color="#1d4ed8", hint=""):
 
 
 def conf_bar_html(conf, label):
-    color = CONF_COLOR.get(label, "#94a3b8")
+    lang_cur = st.session_state.get("lang", "en")
+    color = CONF_COLOR.get(label, "#475569")
     pct = int(conf * 100)
+    disp_lbl = tr_confidence(label, lang_cur)
     return f"""
     <div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
-      <div class="conf-bar-wrap" style="flex:1">
+      <div class="conf-bar-wrap" style="flex:1" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{pct}" aria-label="{esc(disp_lbl)} ({pct}%)">
         <div class="conf-bar" style="width:{pct}%;background:{color}"></div>
       </div>
-      <span style="font-size:0.78rem;color:{color};font-weight:600;min-width:85px;">{label} ({pct}%)</span>
+      <span style="font-size:0.78rem;color:{color};font-weight:600;min-width:85px;">{esc(disp_lbl)} ({pct}%)</span>
     </div>"""
 
 
 def render_incident_timeline(incident_id):
-    """Renders a visual vertical timeline of an incident's lifecycle and resolution memory."""
+    """Renders an accessible vertical timeline of an incident's lifecycle and resolution memory."""
+    lang_cur = st.session_state.get("lang", "en")
     events = db.get_incident_timeline(incident_id)
     if not events:
         return
-    html_parts = ['<div class="timeline">']
+    html_parts = ['<ol class="timeline" style="list-style:none;">']
     for ev in events:
         dt = (ev.get("timestamp") or "")[:10]
         ev_type = ev.get("type", "created")
@@ -495,33 +499,37 @@ def render_incident_timeline(incident_id):
 
         if ev_type == "created":
             dot_cls = "dot-created"
-            badge_html = '<span class="badge badge-open">Opened</span>'
+            badge_html = f'<span class="badge badge-open">{"प्रारंभ" if lang_cur == "hi" else "Opened"}</span>'
             extra_html = ""
         elif ev_type == "resolved":
             recurred = meta.get("recurred", False)
             dot_cls = "dot-failed" if recurred else "dot-resolved"
             badge_html = (
-                '<span class="badge badge-high">Did Not Hold</span>'
-                if recurred else '<span class="badge badge-resolved">Resolved</span>'
+                f'<span class="badge badge-high">{"स्थायी नहीं रहा" if lang_cur == "hi" else "Did Not Hold"}</span>'
+                if recurred else f'<span class="badge badge-resolved">{"समाधान हो चुका" if lang_cur == "hi" else "Resolved"}</span>'
             )
             notes_parts = []
             if meta.get("fix_notes"):
-                notes_parts.append(f"<strong>Notes on fix:</strong> {esc(meta['fix_notes'])}")
+                lbl_notes = "सुधार नोट्स:" if lang_cur == "hi" else "Notes on fix:"
+                notes_parts.append(f"<strong>{lbl_notes}</strong> {esc(meta['fix_notes'])}")
             if recurred:
                 days = meta.get("days_until_recurrence")
-                days_txt = f" after {days} day(s)" if days is not None else ""
-                notes_parts.append(f"<span style='color:#f97316'>⚠ Issue recurred{days_txt}</span>")
+                days_txt = (f" ({days} दिन बाद)" if lang_cur == "hi" else f" after {days} day(s)") if days is not None else ""
+                rec_msg = f"⚠ समस्या पुनः लौटी{days_txt}" if lang_cur == "hi" else f"⚠ Issue recurred{days_txt}"
+                notes_parts.append(f"<span style='color:#9a3412'>{rec_msg}</span>")
             extra_html = f'<div class="timeline-note">{"<br>".join(notes_parts)}</div>' if notes_parts else ""
         else:
             dot_cls = "dot-recurrence"
             score_pct = int((meta.get("score") or 0) * 100)
-            badge_html = f'<span class="badge badge-recurrence">🔁 Recurrence ({score_pct}% match)</span>'
+            rec_lbl = f"🔁 पुनरावृत्ति ({score_pct}% मिलान)" if lang_cur == "hi" else f"🔁 Recurrence ({score_pct}% match)"
+            badge_html = f'<span class="badge badge-recurrence">{rec_lbl}</span>'
             reason = meta.get("reason") or ""
-            extra_html = f'<div class="timeline-note">Why flagged: {esc(reason)}</div>' if reason else ""
+            why_lbl = "कारण:" if lang_cur == "hi" else "Why flagged:"
+            extra_html = f'<div class="timeline-note">{why_lbl} {esc(reason)}</div>' if reason else ""
 
         html_parts.append(f"""
-        <div class="timeline-item">
-          <div class="timeline-dot {dot_cls}"></div>
+        <li class="timeline-item">
+          <div class="timeline-dot {dot_cls}" aria-hidden="true"></div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <span class="timeline-date">🗓 {esc(dt)}</span>
             {badge_html}
@@ -529,9 +537,9 @@ def render_incident_timeline(incident_id):
           <div class="timeline-title">{esc(ev['title'])}</div>
           <div class="timeline-body">{esc(ev['detail'])}</div>
           {extra_html}
-        </div>
+        </li>
         """)
-    html_parts.append("</div>")
+    html_parts.append("</ol>")
     st.markdown("".join(html_parts), unsafe_allow_html=True)
 
 
@@ -641,18 +649,15 @@ with st.sidebar:
             st.rerun()
     else:
         st.markdown(f'<span class="badge badge-recurrence">{esc(T("badge_demo_active"))}</span>', unsafe_allow_html=True)
-        d_col1, d_col2 = st.columns(2)
-        with d_col1:
-            if st.button(T("btn_reset_demo"), width="stretch"):
-                db.DB_PATH = db.DEMO_DB_PATH
-                seed_demo_data()
-                st.session_state["candidate_clusters"] = []
-                st.rerun()
-        with d_col2:
-            if st.button(T("btn_exit_demo"), width="stretch"):
-                st.session_state["demo_mode"] = False
-                st.session_state["candidate_clusters"] = []
-                st.rerun()
+        if st.button(T("btn_reset_demo"), width="stretch"):
+            db.DB_PATH = db.DEMO_DB_PATH
+            seed_demo_data()
+            st.session_state["candidate_clusters"] = []
+            st.rerun()
+        if st.button(T("btn_exit_demo"), width="stretch"):
+            st.session_state["demo_mode"] = False
+            st.session_state["candidate_clusters"] = []
+            st.rerun()
 
     ai_status = ai.get_ai_mode_status()
     if ai_status["mode"] == "gemini":
@@ -756,7 +761,9 @@ if page == "Home":
             loop_lbl = "If issue returns → Recurrence Flag"
         st.markdown(f"""
         <div style="background:#faf9f6;border:1px solid #e7e5e4;border-radius:8px;padding:0.75rem 0.9rem;">
-          <svg viewBox="0 0 360 190" width="100%" role="img" aria-label="{esc(T('home_wf_hdr'))}">
+          <svg viewBox="0 0 360 190" width="100%" role="img" aria-labelledby="wf-svg-title wf-svg-desc">
+            <title id="wf-svg-title">{esc(T('home_wf_hdr'))}</title>
+            <desc id="wf-svg-desc">{esc(f'{n1} -> {n2} -> {n3} -> {n4}. {loop_lbl}')}</desc>
             <rect x="14" y="18" width="145" height="44" rx="6" fill="#ffffff" stroke="#1e3a5f" stroke-width="2"/>
             <text x="86" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a5f">{esc(n1)}</text>
             <line x1="159" y1="40" x2="195" y2="40" stroke="#78716c" stroke-width="2"/>
@@ -779,28 +786,28 @@ if page == "Home":
 
     render_section_header(T("home_wf_hdr"), margin_top="1.1rem")
     st.markdown(f"""
-    <div class="workflow-strip">
-      <div class="workflow-step wf-1">
+    <ol class="workflow-strip" style="list-style:none;padding-left:0;">
+      <li class="workflow-step wf-1">
         <div class="workflow-step-num">{esc(T('wf4_1_num'))}</div>
         <div class="workflow-step-title">{esc(T('wf4_1_title'))}</div>
         <div class="workflow-step-desc">{esc(T('wf4_1_desc'))}</div>
-      </div>
-      <div class="workflow-step wf-2">
+      </li>
+      <li class="workflow-step wf-2">
         <div class="workflow-step-num">{esc(T('wf4_2_num'))}</div>
         <div class="workflow-step-title">{esc(T('wf4_2_title'))}</div>
         <div class="workflow-step-desc">{esc(T('wf4_2_desc'))}</div>
-      </div>
-      <div class="workflow-step wf-3">
+      </li>
+      <li class="workflow-step wf-3">
         <div class="workflow-step-num">{esc(T('wf4_3_num'))}</div>
         <div class="workflow-step-title">{esc(T('wf4_3_title'))}</div>
         <div class="workflow-step-desc">{esc(T('wf4_3_desc'))}</div>
-      </div>
-      <div class="workflow-step wf-4">
+      </li>
+      <li class="workflow-step wf-4">
         <div class="workflow-step-num">{esc(T('wf4_4_num'))}</div>
         <div class="workflow-step-title">{esc(T('wf4_4_title'))}</div>
         <div class="workflow-step-desc">{esc(T('wf4_4_desc'))}</div>
-      </div>
-    </div>
+      </li>
+    </ol>
     """, unsafe_allow_html=True)
 
     render_section_header(T("home_priority_hdr"))
@@ -813,7 +820,7 @@ if page == "Home":
     for col, val, lbl, clr, hnt in priority_items:
         with col:
             st.markdown(f"""
-            <div class="priority-tile" style="border-left-color:{clr};">
+            <div class="priority-tile" style="border-left-color:{clr};" role="group" aria-label="{esc(f'{val} {lbl} — {hnt}')}">
               <div class="priority-val" style="color:{clr};">{val}</div>
               <div class="priority-lbl">{esc(lbl)}</div>
               <div class="priority-hint">{esc(hnt)}</div>
@@ -1063,6 +1070,8 @@ elif page == "Submit Complaint":
     st.session_state.setdefault("intake_sev_val", SEVERITIES[1])
 
     with st.container(border=True):
+        req_legend = "* अनिवार्य फ़ील्ड को दर्शाता है।" if lang == "hi" else "* indicates a required field."
+        st.caption(req_legend)
         st.markdown(T("sub_sec1"))
         title = st.text_input(
             T("sub_lbl_title"),
@@ -1181,8 +1190,8 @@ elif page == "Submit Complaint":
         )
 
         if errors:
-            for e in errors:
-                st.error(e)
+            err_hdr = "कृपया निम्नलिखित त्रुटियाँ सुधारें:" if lang == "hi" else "Please fix the following before submitting:"
+            st.error(f"**{err_hdr}**\n" + "\n".join(f"- {e}" for e in errors))
         else:
             recurrence_match = None
             related = []
@@ -1417,9 +1426,9 @@ elif page == "All Complaints":
                 T("ref_input_lbl"),
                 placeholder=T("ref_lookup_ph"),
                 key="ref_lookup_input",
-                label_visibility="collapsed",
             )
         with rc2:
+            st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
             ref_btn = st.button(T("ref_lookup_btn"), key="ref_lookup_btn", width="stretch")
         if ref_btn and ref_query.strip():
             found = db.get_complaint_by_code(ref_query.strip())
@@ -1596,8 +1605,36 @@ elif page == "All Complaints":
         if not complaints:
             st.info(T("all_empty"))
         else:
+            page_size = 15
+            total_pages = max(1, (len(complaints) + page_size - 1) // page_size)
+            st.session_state.setdefault("all_page_num", 1)
+            cur_page = min(max(1, st.session_state["all_page_num"]), total_pages)
+            st.session_state["all_page_num"] = cur_page
+            start_idx = (cur_page - 1) * page_size
+            page_complaints = complaints[start_idx:start_idx + page_size]
+
+            if total_pages > 1:
+                pg_l, pg_m, pg_r = st.columns([1, 2, 1])
+                with pg_l:
+                    prev_lbl = "◀ पिछला पृष्ठ" if lang == "hi" else "◀ Previous"
+                    if st.button(prev_lbl, key="all_pg_prev", disabled=(cur_page <= 1), width="stretch"):
+                        st.session_state["all_page_num"] = cur_page - 1
+                        st.rerun()
+                with pg_m:
+                    pg_txt = (
+                        f"पृष्ठ {cur_page} / {total_pages} ({start_idx + 1}–{min(start_idx + page_size, len(complaints))} / {len(complaints)})"
+                        if lang == "hi"
+                        else f"Page {cur_page} of {total_pages} (Showing {start_idx + 1}–{min(start_idx + page_size, len(complaints))} of {len(complaints)})"
+                    )
+                    st.markdown(f"<div style='text-align:center;padding-top:6px;font-size:0.86rem;color:#44403c;'>{esc(pg_txt)}</div>", unsafe_allow_html=True)
+                with pg_r:
+                    next_lbl = "अगला पृष्ठ ▶" if lang == "hi" else "Next ▶"
+                    if st.button(next_lbl, key="all_pg_next", disabled=(cur_page >= total_pages), width="stretch"):
+                        st.session_state["all_page_num"] = cur_page + 1
+                        st.rerun()
+
             audit_map = db.get_all_audit_logs_map()
-            for c in complaints:
+            for c in page_complaints:
                 code = c.get('complaint_code') or f"GRV-{c['id']:04d}"
                 dept = c.get('assigned_department') or "Unassigned"
                 dept_disp = T("unassigned_lbl") if dept == "Unassigned" else dept
@@ -2068,9 +2105,11 @@ elif page == "Insights":
             if memory_incidents:
                 st.markdown(f'<div class="alert-success">{esc(T("rec_holding"))}</div>', unsafe_allow_html=True)
         else:
+            res_hmap = db.get_all_resolution_history_map()
+            inc_cmap = db.get_all_incident_complaints_map()
             for inc in recurrence_incidents:
-                history = db.get_resolution_history(inc['id'])
-                complaints = db.get_incident_complaints(inc['id'])
+                history = res_hmap.get(inc['id'], [])
+                complaints = inc_cmap.get(inc['id'], [])
 
                 original_candidates = [
                     i for i in resolved_with_history
@@ -2081,7 +2120,7 @@ elif page == "Insights":
                 all_history = list(history)
                 for cand in original_candidates:
                     if cand['id'] != inc['id']:
-                        all_history += db.get_resolution_history(cand['id'])
+                        all_history += res_hmap.get(cand['id'], [])
 
                 last_res_ts = all_history[0]['resolved_at'] if all_history else ""
                 days_between = None

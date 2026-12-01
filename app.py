@@ -51,12 +51,15 @@ if st.session_state.get("_initialized_db") != str(db.DB_PATH):
     st.session_state["_initialized_db"] = str(db.DB_PATH)
 
 # ── Custom CSS (Navy, Teal, White Civic-Tech Glassmorphism System) ──────────────
-st.markdown("""
-<div class="bg-decor" aria-hidden="true">
-  <div class="bg-orb orb-1"></div>
-  <div class="bg-orb orb-2"></div>
-  <div class="bg-orb orb-3"></div>
-</div>
+st.markdown(
+    '<div class="bg-decor" aria-hidden="true">'
+    '<div class="bg-orb orb-1"></div>'
+    '<div class="bg-orb orb-2"></div>'
+    '<div class="bg-orb orb-3"></div>'
+    '</div>',
+    unsafe_allow_html=True,
+)
+_CIVIC_CSS = """
 <style>
 /* ---- Page Background: Light Gray + Corner Radial Gradients + Subtle Technical Grid ---- */
 html, body, [data-testid="stAppViewContainer"] {
@@ -547,8 +550,15 @@ div[data-testid="stHorizontalBlock"]:has([class*="st-key-topnav_"]) button {
     .metric-value { font-size: 1.55rem; }
     .card { padding: 0.9rem 1rem; }
 }
+[data-testid="stSidebar"] code {
+    background: rgba(255, 255, 255, 0.16) !important;
+    color: #ffffff !important;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
 </style>
-""", unsafe_allow_html=True)
+"""
+st.markdown("\n".join(ln for ln in _CIVIC_CSS.splitlines() if ln.strip()), unsafe_allow_html=True)
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────────

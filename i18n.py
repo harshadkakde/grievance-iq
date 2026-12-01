@@ -39,7 +39,7 @@ TRANSLATIONS = {
         "btn_reset_demo": "🔄 Reset Demo",
         "btn_exit_demo": "🚪 Exit Demo",
         "badge_demo_active": "🎬 DEMO MODE ACTIVE",
-        "demo_banner": "<strong>DEMO MODE ACTIVE (Sample Data Only)</strong> — Viewing an isolated 30-complaint campus sample dataset (<code>grievanceiq_demo.db</code>). Real operational records are stored separately and remain untouched.",
+        "demo_banner": "<strong>DEMO MODE ACTIVE (Sample / Synthetic Data Only)</strong> — Viewing an isolated 44-complaint India-wide sample dataset (<code>grievanceiq_demo.db</code>). These are fictional examples, not real resident submissions. Live operational records remain separate and untouched.",
         "ai_active": "Gemini AI Active",
         "ai_fallback": "Demo / Fallback Mode (Simulated Insights)",
 
@@ -75,8 +75,8 @@ TRANSLATIONS = {
         "btn_go_dash": "📊 Open Full Dashboard",
         "btn_go_inc": "⚡ Review Incidents",
         "empty_live_title": "No Operational Complaints Recorded Yet",
-        "empty_live_desc": "Your live database is ready. Submit your first complaint using the button above, or explore the full workflow with 30 sample complaints in isolated <strong>Demo Mode</strong>.",
-        "btn_enter_demo_main": "🎬 Explore with 30 Sample Complaints (Demo Mode)",
+        "empty_live_desc": "Your live database is ready. Submit your first complaint using the button above, or explore the full workflow with 44 India-wide sample complaints in isolated <strong>Demo Mode</strong>.",
+        "btn_enter_demo_main": "🎬 Explore with 44 Sample Complaints (Demo Mode)",
 
         # KPIs & Glossary
         "kpi_total_c": "Total Complaints",
@@ -351,7 +351,7 @@ TRANSLATIONS = {
         "btn_reset_demo": "🔄 डेमो रीसेट करें",
         "btn_exit_demo": "🚪 डेमो से बाहर निकलें",
         "badge_demo_active": "🎬 डेमो मोड सक्रिय",
-        "demo_banner": "<strong>डेमो मोड सक्रिय (केवल नमूना डेटा)</strong> — आप 30 नमूना शिकायतों का अलग डेटासेट (<code>grievanceiq_demo.db</code>) देख रहे हैं। वास्तविक परिचालन रिकॉर्ड अलग और सुरक्षित हैं।",
+        "demo_banner": "<strong>डेमो मोड सक्रिय (केवल काल्पनिक नमूना डेटा)</strong> — आप पूरे भारत के विभिन्न राज्यों से 44 काल्पनिक शिकायतों का अलग नमूना डेटासेट (<code>grievanceiq_demo.db</code>) देख रहे हैं। ये वास्तविक नागरिक शिकायतें नहीं हैं; वास्तविक परिचालन रिकॉर्ड अलग और सुरक्षित हैं।",
         "ai_active": "जेमिनी एआई सक्रिय",
         "ai_fallback": "डेमो / फ़ॉलबैक मोड (अनुमानित विश्लेषण)",
 
@@ -387,8 +387,8 @@ TRANSLATIONS = {
         "btn_go_dash": "📊 पूरा डैशबोर्ड देखें",
         "btn_go_inc": "⚡ घटनाएँ देखें",
         "empty_live_title": "अभी कोई वास्तविक शिकायत दर्ज नहीं है",
-        "empty_live_desc": "लाइव डेटाबेस तैयार है। ऊपर दिए गए बटन से पहली शिकायत दर्ज करें, या सभी सुविधाएँ देखने के लिए अलग <strong>डेमो मोड</strong> में 30 नमूना शिकायतें लोड करें।",
-        "btn_enter_demo_main": "🎬 30 नमूना शिकायतों के साथ डेमो देखें",
+        "empty_live_desc": "लाइव डेटाबेस तैयार है। ऊपर दिए गए बटन से पहली शिकायत दर्ज करें, या सभी सुविधाएँ देखने के लिए अलग <strong>डेमो मोड</strong> में भारत भर की 44 नमूना शिकायतें लोड करें।",
+        "btn_enter_demo_main": "🎬 44 नमूना शिकायतों के साथ डेमो देखें",
 
         # KPIs & Glossary
         "kpi_total_c": "कुल शिकायतें",

@@ -226,6 +226,27 @@ class GrievanceIQAuditTests(unittest.TestCase):
         self.assertIn("Assignment", actions)
         self.assertIn("Status Change", actions)
 
+    def test_13_demo_dataset_isolation_and_seeding(self):
+        import demo_data
+        # 1. Safety guard: must refuse to overwrite LIVE_DB_PATH
+        prev = db.DB_PATH
+        try:
+            db.DB_PATH = db.LIVE_DB_PATH
+            with self.assertRaises(RuntimeError):
+                demo_data.seed_demo_data()
+        finally:
+            db.DB_PATH = prev
+
+        # 2. Seeding into isolated temp DB produces 44 complaints across >= 10 States/UTs
+        res = demo_data.seed_demo_data()
+        self.assertEqual(res["complaints"], 44)
+        all_c = db.get_all_complaints()
+        self.assertEqual(len(all_c), 44)
+        states = {c["state_ut"] for c in all_c if c.get("state_ut")}
+        self.assertGreaterEqual(len(states), 10)
+        rules = db.get_routing_rules(active_only=True)
+        self.assertGreaterEqual(len(rules), 5)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

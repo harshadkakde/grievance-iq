@@ -50,26 +50,93 @@ if st.session_state.get("_initialized_db") != str(db.DB_PATH):
     db.init_db()
     st.session_state["_initialized_db"] = str(db.DB_PATH)
 
-# ── Custom CSS (Clean Light-Mode Service-Operations Design System) ────────────
+# ── Custom CSS (Navy, Teal, White Civic-Tech Glassmorphism System) ──────────────
 st.markdown("""
+<div class="bg-decor" aria-hidden="true">
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+</div>
 <style>
-/* ---- Base & Devanagari-Ready Typography (Navy, White & Teal on Light Gray) ---- */
-html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
-    background-color: #f3f4f6;
+/* ---- Page Background: Light Gray + Corner Radial Gradients + Subtle Technical Grid ---- */
+html, body, [data-testid="stAppViewContainer"] {
+    background-color: #f1f5f9;
+    background-image:
+        radial-gradient(circle at 0% 0%, rgba(15, 41, 66, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 100% 100%, rgba(13, 148, 136, 0.09) 0%, transparent 45%),
+        linear-gradient(to right, rgba(15, 41, 66, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 41, 66, 0.03) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
     color: #0f172a;
     font-family: "Noto Sans Devanagari", "Nirmala UI", "Mangal", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 15px;
     line-height: 1.65;
+    overflow-x: hidden;
 }
+[data-testid="stMain"] {
+    background: transparent !important;
+    position: relative;
+    z-index: 1;
+}
+.bg-decor {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+}
+.bg-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(60px);
+    opacity: 0.22;
+    pointer-events: none;
+    animation: floatSlow 22s ease-in-out infinite alternate;
+}
+.bg-orb.orb-1 {
+    width: 340px; height: 340px;
+    top: -80px; left: -60px;
+    background: radial-gradient(circle, #0f2942 0%, transparent 70%);
+}
+.bg-orb.orb-2 {
+    width: 300px; height: 300px;
+    bottom: -70px; right: -40px;
+    background: radial-gradient(circle, #0d9488 0%, transparent 70%);
+    animation-delay: -7s;
+}
+.bg-orb.orb-3 {
+    width: 240px; height: 240px;
+    top: 42%; right: 18%;
+    background: radial-gradient(circle, #0284c7 0%, transparent 70%);
+    opacity: 0.14;
+    animation-delay: -14s;
+}
+@keyframes floatSlow {
+    0%   { transform: translate(0px, 0px) scale(1); }
+    100% { transform: translate(24px, -18px) scale(1.06); }
+}
+
+/* ---- Dark Navy-to-Teal Gradient Sidebar ---- */
 [data-testid="stSidebar"] {
-    background-color: #ffffff;
-    border-right: 1px solid #e2e8f0;
+    background: linear-gradient(165deg, #0b2239 0%, #0f2942 58%, #0f5257 100%) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
 }
-[data-testid="stSidebar"] .stRadio label {
+[data-testid="stSidebar"] *, [data-testid="stSidebar"] label, [data-testid="stSidebar"] p,
+[data-testid="stSidebar"] .stCaption {
+    color: #e2e8f0 !important;
+}
+[data-testid="stSidebar"] input {
+    background-color: rgba(255, 255, 255, 0.95) !important;
     color: #0f172a !important;
-    font-size: 0.94rem;
-    font-weight: 500;
-    padding: 5px 4px;
+}
+[data-testid="stSidebar"] button {
+    background-color: rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+}
+[data-testid="stSidebar"] button:hover {
+    background-color: #0d9488 !important;
+    border-color: #14b8a6 !important;
 }
 
 /* ---- Keyboard Focus Accessibility & Reduced Motion ---- */
@@ -81,6 +148,7 @@ textarea:focus-visible, [role="button"]:focus-visible, [role="tab"]:focus-visibl
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
+        animation: none !important;
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
@@ -106,29 +174,62 @@ textarea:focus-visible, [role="button"]:focus-visible, [role="tab"]:focus-visibl
     margin-top: 0.3rem;
 }
 
-/* ---- Navy Civic Hero Banner ---- */
+/* ---- Navy-to-Teal Civic Hero Banner with Circular Line Decoration ---- */
 .hero-banner {
-    background-color: #0f2942;
-    border-left: 6px solid #0d9488;
-    border-radius: 12px;
-    padding: 1.6rem 1.8rem;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #0f2942 0%, #0f4c5c 58%, #0d9488 100%);
+    border-radius: 16px;
+    padding: 1.85rem 2rem;
     margin-bottom: 1.15rem;
-    box-shadow: 0 4px 12px rgba(15, 41, 66, 0.08);
+    box-shadow: 0 8px 24px rgba(15, 41, 66, 0.14);
     color: #ffffff;
 }
+.hero-banner::before {
+    content: "";
+    position: absolute;
+    width: 240px; height: 240px;
+    right: -45px; top: -70px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.18);
+    pointer-events: none;
+}
+.hero-banner::after {
+    content: "";
+    position: absolute;
+    width: 150px; height: 150px;
+    right: 40px; bottom: -55px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    pointer-events: none;
+}
+.hero-kicker {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #99f6e4;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(153, 246, 228, 0.35);
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 0.65rem;
+}
 .civic-hero-title {
-    font-size: 1.75rem;
+    font-size: 1.9rem;
     font-weight: 800;
     color: #ffffff;
-    line-height: 1.3;
+    line-height: 1.28;
     letter-spacing: -0.02em;
     margin: 0 0 0.45rem 0;
 }
 .civic-hero-sub {
-    font-size: 1rem;
-    color: #cbd5e1;
+    font-size: 1.02rem;
+    color: #e2e8f0;
     line-height: 1.6;
     margin: 0;
+    max-width: 680px;
 }
 .workflow-strip {
     display: grid;
@@ -173,15 +274,22 @@ textarea:focus-visible, [role="button"]:focus-visible, [role="tab"]:focus-visibl
     line-height: 1.5;
 }
 
-/* ---- White Rounded Cards ---- */
+/* ---- Translucent White Glass Cards ---- */
 .card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(226, 232, 240, 0.92);
+    border-radius: 14px;
     padding: 1.15rem 1.35rem;
     margin-bottom: 0.95rem;
     color: #0f172a;
-    box-shadow: 0 1px 3px rgba(15, 41, 66, 0.05);
+    box-shadow: 0 4px 16px rgba(15, 41, 66, 0.05);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.card:hover, .priority-tile:hover, .service-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 41, 66, 0.08);
 }
 .card-critical { border-left: 4px solid #dc2626; }
 .card-high     { border-left: 4px solid #ea580c; }
@@ -190,24 +298,72 @@ textarea:focus-visible, [role="button"]:focus-visible, [role="tab"]:focus-visibl
 
 /* ---- Priority & Volume Metric Tiles ---- */
 .priority-tile {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(226, 232, 240, 0.95);
     border-left: 4px solid #0f2942;
-    border-radius: 12px;
+    border-radius: 14px;
     padding: 1.05rem 1.15rem;
     text-align: left;
-    box-shadow: 0 1px 3px rgba(15, 41, 66, 0.05);
+    box-shadow: 0 4px 14px rgba(15, 41, 66, 0.05);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 .priority-val { font-size: 2rem; font-weight: 800; line-height: 1.15; color: #0f2942; }
 .priority-lbl { font-size: 0.86rem; font-weight: 700; color: #0f172a; margin-top: 4px; }
 .priority-hint { font-size: 0.8rem; color: #475569; margin-top: 2px; }
 .service-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(226, 232, 240, 0.95);
+    border-radius: 14px;
     padding: 1.05rem 1.15rem;
     margin-bottom: 0.5rem;
-    box-shadow: 0 1px 3px rgba(15, 41, 66, 0.05);
+    box-shadow: 0 4px 14px rgba(15, 41, 66, 0.05);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+/* ---- 5-Step Complaint Tracking Pipeline ---- */
+.track-pipeline {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.5rem;
+    margin: 0.9rem 0;
+}
+@media (max-width: 760px) {
+    .track-pipeline { grid-template-columns: 1fr; }
+}
+.track-step {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 0.55rem 0.65rem;
+    text-align: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #475569;
+}
+.track-step.done {
+    background: #dcfce7;
+    border-color: #86efac;
+    color: #166534;
+}
+.track-step.current {
+    background: #dbeafe;
+    border-color: #0d9488;
+    color: #0f2942;
+    box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.18);
+}
+.civic-footer {
+    margin-top: 2.2rem;
+    padding: 1.1rem 1.25rem;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(8px);
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    text-align: center;
+    color: #334155;
+    font-size: 0.85rem;
 }
 .service-card-title { font-size: 0.95rem; font-weight: 700; color: #0f2942; margin-bottom: 4px; }
 .service-card-desc { font-size: 0.84rem; color: #475569; line-height: 1.5; }
@@ -453,6 +609,34 @@ def page_header(title, subtitle):
       <div class="page-subtitle">{subtitle}</div>
     </div>
     """, unsafe_allow_html=True)
+
+
+# ── UI Helper Functions (Redesign) ─────────────────────────────────────────────
+def render_tracking_pipeline(complaint: dict, active_lang: str):
+    """Renders the 5-step visual tracking pipeline: Submitted -> Under Review -> Assigned -> In Progress -> Resolved."""
+    st_val = complaint.get("status", "Open")
+    team_val = complaint.get("assigned_department") or "Unassigned"
+    is_assigned = team_val != "Unassigned"
+    if st_val in ("Resolved", "Closed"):
+        active_idx = 4
+    elif st_val == "In Progress":
+        active_idx = 3
+    elif is_assigned:
+        active_idx = 2
+    else:
+        active_idx = 1
+
+    steps = (
+        ["1. दर्ज", "2. समीक्षाधीन", "3. दल आवंटित", "4. प्रगति पर", "5. समाधान हो चुका"]
+        if active_lang == "hi"
+        else ["1. Submitted", "2. Under Review", "3. Assigned", "4. In Progress", "5. Resolved"]
+    )
+    items_html = []
+    for idx, label in enumerate(steps):
+        cls = "done" if idx < active_idx or (active_idx == 4 and idx == 4) else ("current" if idx == active_idx else "")
+        mark = "✓ " if cls == "done" else ("● " if cls == "current" else "")
+        items_html.append(f'<li class="track-step {cls}">{mark}{esc(label)}</li>')
+    st.markdown(f'<ol class="track-pipeline" style="list-style:none;padding-left:0;">{"".join(items_html)}</ol>', unsafe_allow_html=True)
 
 
 def render_section_header(title: str, margin_top: str = "0"):
@@ -756,8 +940,10 @@ if st.session_state["demo_mode"]:
 # PAGE: DASHBOARD (Hero + 4 Key Metric Cards + Workflow + Quick Services)
 # ══════════════════════════════════════════════════════════════════════════════
 if page == "Dashboard":
+    kicker_txt = "नागरिक सेवा मंच" if lang == "hi" else "CIVIC ACTION PLATFORM"
     st.markdown(f"""
     <div class="hero-banner">
+      <div class="hero-kicker">{esc(kicker_txt)}</div>
       <h1 class="civic-hero-title">{esc(T("hero_title"))}</h1>
       <p class="civic-hero-sub">{esc(T("hero_sub"))}</p>
     </div>
@@ -781,10 +967,10 @@ if page == "Dashboard":
         avg_disp = "—"
     m_cols = st.columns(4)
     dash_cards = [
-        (m_cols[0], metrics['total_complaints'],   T("kpi_total_grievances"), "#0f2942", T("kpi_total_c_hint")),
-        (m_cols[1], metrics['resolved_complaints'], T("kpi_resolved"),        "#15803d", T("kpi_resolved_hint")),
-        (m_cols[2], metrics['in_progress_complaints'] + metrics['open_complaints'], T("kpi_in_progress"), "#c2410c", T("kpi_open_c_hint")),
-        (m_cols[3], avg_disp,                      T("kpi_avg_res_time"),     "#0d9488", ("समाधान हो चुकी घटनाओं के आधार पर" if lang == "hi" else "Based on resolved incident records")),
+        (m_cols[0], metrics['total_complaints'],   f"📋 {T('kpi_total_grievances')}", "#0f2942", T("kpi_total_c_hint")),
+        (m_cols[1], metrics['resolved_complaints'], f"✅ {T('kpi_resolved')}",        "#15803d", T("kpi_resolved_hint")),
+        (m_cols[2], metrics['in_progress_complaints'] + metrics['open_complaints'], f"⏳ {T('kpi_in_progress')}", "#c2410c", T("kpi_open_c_hint")),
+        (m_cols[3], avg_disp,                      f"⏱ {T('kpi_avg_res_time')}",     "#0d9488", ("समाधान हो चुकी घटनाओं के आधार पर" if lang == "hi" else "Based on resolved incident records")),
     ]
     for col, val, lbl, clr, hnt in dash_cards:
         with col:
@@ -957,96 +1143,100 @@ if page == "Analytics" and ana_tab == "charts":
         c1, c2 = st.columns(2)
 
         with c1:
-            render_section_header(T("chart_cat_hdr"))
-            st.caption(T("chart_cat_cap"))
-            if metrics['by_category']:
-                df_cat = pd.DataFrame(metrics['by_category'])
-                df_cat['category_lbl'] = df_cat['category'].apply(lambda x: tr_category(x, lang))
-                fig = px.bar(df_cat, x='cnt', y='category_lbl', orientation='h',
-                             text='cnt', color='cnt', color_continuous_scale='Blues',
-                             labels={'cnt': T('chart_loc_y'), 'category_lbl': ''})
-                fig.update_traces(textposition='outside')
-                fig.update_layout(
-                    paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                    font_color='#1c1917', showlegend=False, coloraxis_showscale=False,
-                    margin=dict(l=0, r=20, t=10, b=0), height=280,
-                    xaxis=dict(title=T('chart_cat_x'), gridcolor='#e5e7eb'),
-                    yaxis=dict(title='', gridcolor='#e5e7eb')
-                )
-                st.plotly_chart(fig, width="stretch")
-                with st.expander(T("chart_data_tbl"), expanded=False):
-                    st.dataframe(df_cat[['category_lbl', 'cnt']].rename(columns={'category_lbl': T('all_cat_lbl').rstrip(':'), 'cnt': T('chart_cat_x')}), width="stretch", hide_index=True)
+            with st.container(border=True):
+                render_section_header(T("chart_cat_hdr"))
+                st.caption(T("chart_cat_cap"))
+                if metrics['by_category']:
+                    df_cat = pd.DataFrame(metrics['by_category'])
+                    df_cat['category_lbl'] = df_cat['category'].apply(lambda x: tr_category(x, lang))
+                    fig = px.bar(df_cat, x='cnt', y='category_lbl', orientation='h',
+                                 text='cnt', color='cnt', color_continuous_scale='Teal',
+                                 labels={'cnt': T('chart_loc_y'), 'category_lbl': ''})
+                    fig.update_traces(textposition='outside', cliponaxis=False)
+                    fig.update_layout(
+                        paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+                        font_color='#0f172a', showlegend=False, coloraxis_showscale=False,
+                        margin=dict(l=0, r=24, t=10, b=0), height=280,
+                        xaxis=dict(title=T('chart_cat_x'), gridcolor='#e2e8f0'),
+                        yaxis=dict(title='', gridcolor='#e2e8f0')
+                    )
+                    st.plotly_chart(fig, width="stretch")
+                    with st.expander(T("chart_data_tbl"), expanded=False):
+                        st.table(df_cat[['category_lbl', 'cnt']].rename(columns={'category_lbl': T('all_cat_lbl').rstrip(':'), 'cnt': T('chart_cat_x')}).set_index(T('all_cat_lbl').rstrip(':')))
 
         with c2:
-            render_section_header(T("chart_sev_hdr"))
-            st.caption(T("chart_sev_cap"))
-            if metrics['by_severity']:
-                df_sev = pd.DataFrame(metrics['by_severity'])
-                colors = [SEV_COLOR.get(s, '#475569') for s in df_sev['severity']]
-                labels_with_ico = [f"{SEV_ICON.get(s, '')} {tr_severity(s, lang)}" for s in df_sev['severity']]
-                fig2 = go.Figure(go.Pie(
-                    labels=labels_with_ico, values=df_sev['cnt'],
-                    hole=0.55, marker_colors=colors,
-                    textinfo='label+percent+value', textfont_size=12,
-                ))
-                fig2.update_layout(
-                    paper_bgcolor='rgba(0,0,0,0)', font_color='#1c1917',
-                    margin=dict(l=0, r=0, t=10, b=0), height=280,
-                    showlegend=True,
-                    legend=dict(font=dict(color='#1c1917'), bgcolor='rgba(0,0,0,0)')
-                )
-                st.plotly_chart(fig2, width="stretch")
-                with st.expander(T("chart_data_tbl"), expanded=False):
-                    st.table(pd.DataFrame({T('all_sev_lbl'): labels_with_ico, T('chart_loc_y'): df_sev['cnt']}).set_index(T('all_sev_lbl')))
+            with st.container(border=True):
+                render_section_header(T("chart_sev_hdr"))
+                st.caption(T("chart_sev_cap"))
+                if metrics['by_severity']:
+                    df_sev = pd.DataFrame(metrics['by_severity'])
+                    colors = [SEV_COLOR.get(s, '#475569') for s in df_sev['severity']]
+                    labels_with_ico = [f"{SEV_ICON.get(s, '')} {tr_severity(s, lang)}" for s in df_sev['severity']]
+                    fig2 = go.Figure(go.Pie(
+                        labels=labels_with_ico, values=df_sev['cnt'],
+                        hole=0.55, marker_colors=colors,
+                        textinfo='label+percent+value', textfont_size=12,
+                    ))
+                    fig2.update_layout(
+                        paper_bgcolor='rgba(0,0,0,0)', font_color='#0f172a',
+                        margin=dict(l=0, r=0, t=10, b=0), height=280,
+                        showlegend=True,
+                        legend=dict(font=dict(color='#0f172a'), bgcolor='rgba(0,0,0,0)')
+                    )
+                    st.plotly_chart(fig2, width="stretch")
+                    with st.expander(T("chart_data_tbl"), expanded=False):
+                        st.table(pd.DataFrame({T('all_sev_lbl'): labels_with_ico, T('chart_loc_y'): df_sev['cnt']}).set_index(T('all_sev_lbl')))
 
         st.markdown(f"## {T('dash_sec2')}")
         # Charts row 2
         c3, c4 = st.columns(2)
 
         with c3:
-            render_section_header(T("chart_loc_hdr"))
-            st.caption(T("chart_loc_cap"))
-            if metrics['by_location']:
-                df_loc = pd.DataFrame(metrics['by_location'])
-                fig3 = px.bar(df_loc, x='location', y='cnt', text='cnt',
-                              color='cnt', color_continuous_scale='Oranges',
-                              labels={'cnt': T('chart_loc_y'), 'location': ''})
-                fig3.update_traces(textposition='outside', cliponaxis=False)
-                fig3.update_layout(
-                    paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                    font_color='#1c1917', showlegend=False, coloraxis_showscale=False,
-                    margin=dict(l=0, r=10, t=22, b=0), height=270,
-                    xaxis=dict(title='', gridcolor='#e5e7eb', tickangle=-30),
-                    yaxis=dict(title=T('chart_loc_y'), gridcolor='#e5e7eb')
-                )
-                st.plotly_chart(fig3, width="stretch")
-                with st.expander(T("chart_data_tbl"), expanded=False):
-                    st.table(df_loc.rename(columns={'location': T('all_loc').rstrip(':'), 'cnt': T('chart_loc_y')}).set_index(T('all_loc').rstrip(':')))
+            with st.container(border=True):
+                render_section_header(T("chart_loc_hdr"))
+                st.caption(T("chart_loc_cap"))
+                if metrics['by_location']:
+                    df_loc = pd.DataFrame(metrics['by_location'])
+                    fig3 = px.bar(df_loc, x='location', y='cnt', text='cnt',
+                                  color='cnt', color_continuous_scale='Blues',
+                                  labels={'cnt': T('chart_loc_y'), 'location': ''})
+                    fig3.update_traces(textposition='outside', cliponaxis=False)
+                    fig3.update_layout(
+                        paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+                        font_color='#0f172a', showlegend=False, coloraxis_showscale=False,
+                        margin=dict(l=0, r=10, t=22, b=0), height=270,
+                        xaxis=dict(title='', gridcolor='#e2e8f0', tickangle=-30),
+                        yaxis=dict(title=T('chart_loc_y'), gridcolor='#e2e8f0')
+                    )
+                    st.plotly_chart(fig3, width="stretch")
+                    with st.expander(T("chart_data_tbl"), expanded=False):
+                        st.table(df_loc.rename(columns={'location': T('all_loc').rstrip(':'), 'cnt': T('chart_loc_y')}).set_index(T('all_loc').rstrip(':')))
 
         with c4:
-            render_section_header(T("chart_trend_hdr"))
-            st.caption(T("chart_trend_cap"))
-            if metrics['trend']:
-                df_trend = pd.DataFrame(metrics['trend'])
-                fig4 = go.Figure(go.Scatter(
-                    x=df_trend['day'], y=df_trend['cnt'],
-                    mode='lines+markers+text', text=df_trend['cnt'], textposition='top center',
-                    fill='tozeroy',
-                    line=dict(color='#1e3a5f', width=2),
-                    fillcolor='rgba(30,58,95,0.08)',
-                    marker=dict(size=6, color='#1e3a5f')
-                ))
-                fig4.update_traces(cliponaxis=False)
-                fig4.update_layout(
-                    paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                    font_color='#1c1917', showlegend=False,
-                    margin=dict(l=0, r=18, t=24, b=0), height=270,
-                    xaxis=dict(title=T('chart_trend_x'), gridcolor='#e5e7eb'),
-                    yaxis=dict(title=T('chart_trend_y'), gridcolor='#e5e7eb')
-                )
-                st.plotly_chart(fig4, width="stretch")
-                with st.expander(T("chart_data_tbl"), expanded=False):
-                    st.table(df_trend.rename(columns={'day': T('chart_trend_x'), 'cnt': T('chart_trend_y')}).set_index(T('chart_trend_x')))
+            with st.container(border=True):
+                render_section_header(T("chart_trend_hdr"))
+                st.caption(T("chart_trend_cap"))
+                if metrics['trend']:
+                    df_trend = pd.DataFrame(metrics['trend'])
+                    fig4 = go.Figure(go.Scatter(
+                        x=df_trend['day'], y=df_trend['cnt'],
+                        mode='lines+markers+text', text=df_trend['cnt'], textposition='top center',
+                        fill='tozeroy',
+                        line=dict(color='#0d9488', width=2.5),
+                        fillcolor='rgba(13,148,136,0.10)',
+                        marker=dict(size=7, color='#0f2942')
+                    ))
+                    fig4.update_traces(cliponaxis=False)
+                    fig4.update_layout(
+                        paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+                        font_color='#0f172a', showlegend=False,
+                        margin=dict(l=0, r=18, t=24, b=0), height=270,
+                        xaxis=dict(title=T('chart_trend_x'), gridcolor='#e2e8f0'),
+                        yaxis=dict(title=T('chart_trend_y'), gridcolor='#e2e8f0')
+                    )
+                    st.plotly_chart(fig4, width="stretch")
+                    with st.expander(T("chart_data_tbl"), expanded=False):
+                        st.table(df_trend.rename(columns={'day': T('chart_trend_x'), 'cnt': T('chart_trend_y')}).set_index(T('chart_trend_x')))
 
         # Recurrence callout
         if metrics['recurrences'] > 0:
@@ -1078,6 +1268,19 @@ elif page == "Submit Grievance":
     with st.container(border=True):
         req_legend = "* अनिवार्य फ़ील्ड को दर्शाता है।" if lang == "hi" else "* indicates a required field."
         st.caption(req_legend)
+        c_name_col, c_contact_col = st.columns(2)
+        with c_name_col:
+            reporter_name = st.text_input(
+                "आपका नाम (वैकल्पिक)" if lang == "hi" else "Your Name (Optional)",
+                placeholder="उदा., अनन्या शर्मा" if lang == "hi" else "e.g., Ananya Sharma",
+                key=f"intake_rname_{lang}",
+            )
+        with c_contact_col:
+            reporter_contact = st.text_input(
+                "ईमेल या फ़ोन (वैकल्पिक — केवल अपडेट हेतु)" if lang == "hi" else "Email or Phone (Optional — for status updates only)",
+                placeholder="उदा., name@example.com या 98XXXXXXXX" if lang == "hi" else "e.g., name@example.com or 98XXXXXXXX",
+                key=f"intake_rcontact_{lang}",
+            )
         st.markdown(T("sub_sec1"))
         title = st.text_input(
             T("sub_lbl_title"),
@@ -1438,14 +1641,21 @@ elif page == "Track Complaint":
         with rc1:
             ref_query = st.text_input(
                 T("ref_input_lbl"),
-                placeholder=T("ref_lookup_ph"),
+                placeholder="उदाहरण: GRV-2026-00124 या GRV-0001" if lang == "hi" else "Example: GRV-2026-00124",
                 key="ref_lookup_input",
             )
         with rc2:
             st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
-            ref_btn = st.button(T("ref_lookup_btn"), key="ref_lookup_btn", width="stretch")
+            track_lbl = "स्थिति ट्रैक करें" if lang == "hi" else "Track Status"
+            ref_btn = st.button(track_lbl, key="ref_lookup_btn", type="primary", width="stretch")
         if ref_btn and ref_query.strip():
-            found = db.get_complaint_by_code(ref_query.strip())
+            raw_code = ref_query.strip().upper()
+            found = db.get_complaint_by_code(raw_code)
+            if not found and raw_code.count("-") == 2:
+                # Support GRV-YYYY-NNNN -> GRV-NNNN lookup cleanly
+                parts = raw_code.split("-")
+                if parts[0] == "GRV" and parts[2].isdigit():
+                    found = db.get_complaint_by_code(f"GRV-{int(parts[2]):04d}")
             if not found:
                 st.warning(T("ref_not_found"))
             else:
@@ -1453,15 +1663,16 @@ elif page == "Track Complaint":
                 f_team_disp = T("unassigned_lbl") if f_team == "Unassigned" else f_team
                 f_area = ", ".join(p for p in [found.get("district"), found.get("state_ut")] if p) or found.get("location", "—")
                 st.markdown(f"""
-                <div class="card" style="margin-top:0.5rem;border-left:4px solid #1e3a5f;">
+                <div class="card" style="margin-top:0.5rem;border-left:4px solid #0d9488;">
                   <strong>{esc(found['complaint_code'])}</strong> &nbsp;·&nbsp; {status_badge(found['status'])}<br>
-                  <span style="font-size:0.88rem;color:#44403c;">
+                  <span style="font-size:0.88rem;color:#475569;">
                     🏷 {esc(tr_category(found['category'], lang))} &nbsp;|&nbsp;
                     📍 {esc(f_area)} &nbsp;|&nbsp;
                     🏢 <strong>{esc(T('all_dept'))}</strong> {esc(f_team_disp)}
                   </span>
                 </div>
                 """, unsafe_allow_html=True)
+                render_tracking_pipeline(found, lang)
 
     if not can_view_details:
         st.markdown(f'<div class="alert-info" style="margin-top:0.85rem;">{T("staff_locked_msg")}</div>', unsafe_allow_html=True)
@@ -2447,3 +2658,17 @@ elif page == "Help":
       <strong>{esc(T('about_notice_hdr'))}:</strong> {esc(T('about_notice_body'))}
     </div>
     """, unsafe_allow_html=True)
+
+# ── Professional Footer & Responsible Data Handling Note ──────────────────────
+footer_title = "GrievanceIQ — जन-सेवाओं को अधिक उत्तरदायी बनाने की पहल।" if lang == "hi" else "GrievanceIQ — Making public services more responsive."
+footer_priv = (
+    "गोपनीयता सूचना: उपयोगकर्ता डेटा को जिम्मेदारी से संभाला जाना चाहिए; केवल समस्या समाधान हेतु आवश्यक विवरण ही दर्ज करें।"
+    if lang == "hi"
+    else "Privacy Note: User data should be handled responsibly. Please submit only operational issue details needed for resolution."
+)
+st.markdown(f"""
+<footer class="civic-footer">
+  <div style="font-weight:700;color:#0f2942;">{esc(footer_title)}</div>
+  <div style="font-size:0.78rem;color:#475569;margin-top:4px;">{esc(footer_priv)}</div>
+</footer>
+""", unsafe_allow_html=True)

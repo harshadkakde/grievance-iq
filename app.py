@@ -52,17 +52,17 @@ st.markdown("""
 /* ---- Base & Devanagari-Ready Typography ---- */
 html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     background-color: #ffffff;
-    color: #111827;
+    color: #1c1917;
     font-family: "Noto Sans Devanagari", "Nirmala UI", "Mangal", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 15px;
     line-height: 1.65;
 }
 [data-testid="stSidebar"] {
-    background-color: #f8fafc;
-    border-right: 1px solid #e5e7eb;
+    background-color: #faf9f6;
+    border-right: 1px solid #e7e5e4;
 }
 [data-testid="stSidebar"] .stRadio label {
-    color: #1f2937 !important;
+    color: #1c1917 !important;
     font-size: 0.94rem;
     font-weight: 500;
     padding: 5px 4px;
@@ -71,76 +71,121 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
 /* ---- Keyboard Focus Accessibility ---- */
 button:focus-visible, input:focus-visible, select:focus-visible,
 textarea:focus-visible, [tabindex]:focus-visible {
-    outline: 2px solid #1d4ed8 !important;
+    outline: 2px solid #1e3a5f !important;
     outline-offset: 2px !important;
 }
 
 /* ---- Page Header & Orientation ---- */
 .page-header {
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid #e7e5e4;
     padding-bottom: 0.85rem;
     margin-bottom: 1.25rem;
 }
 .page-title {
     font-size: 1.7rem;
     font-weight: 700;
-    color: #111827;
+    color: #1c1917;
     margin: 0;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
 }
 .page-subtitle {
-    color: #4b5563;
+    color: #44403c;
     font-size: 0.95rem;
     margin-top: 0.3rem;
 }
 
-/* ---- Workflow Strip ---- */
+/* ---- Civic Hero & 4-Step Editorial Workflow ---- */
+.civic-hero-title {
+    font-size: 1.85rem;
+    font-weight: 800;
+    color: #1c1917;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    margin: 0 0 0.65rem 0;
+}
+.civic-hero-sub {
+    font-size: 1rem;
+    color: #44403c;
+    line-height: 1.65;
+    margin: 0 0 1.1rem 0;
+}
 .workflow-strip {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.75rem;
-    margin-bottom: 1.25rem;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.85rem;
+    margin: 1rem 0 1.5rem 0;
+}
+@media (max-width: 900px) {
+    .workflow-strip { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+    .workflow-strip { grid-template-columns: 1fr; }
 }
 .workflow-step {
-    background: #f8fafc;
-    border: 1px solid #e5e7eb;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-    border-radius: 8px;
-    padding: 0.8rem 1rem;
+    background: #faf9f6;
+    border: 1px solid #e7e5e4;
+    border-top: 3px solid #1e3a5f;
+    border-radius: 6px;
+    padding: 0.9rem 1rem;
 }
+.workflow-step.wf-2 { border-top-color: #b45309; }
+.workflow-step.wf-3 { border-top-color: #0f766e; }
+.workflow-step.wf-4 { border-top-color: #15803d; }
 .workflow-step-num {
     font-size: 0.72rem;
     font-weight: 700;
-    color: #1d4ed8;
+    color: #b45309;
     text-transform: uppercase;
     letter-spacing: 0.06em;
 }
 .workflow-step-title {
-    font-size: 0.92rem;
+    font-size: 0.95rem;
     font-weight: 700;
-    color: #111827;
-    margin-top: 2px;
+    color: #1c1917;
+    margin-top: 3px;
 }
 .workflow-step-desc {
-    font-size: 0.82rem;
-    color: #4b5563;
-    margin-top: 3px;
+    font-size: 0.83rem;
+    color: #44403c;
+    margin-top: 4px;
+    line-height: 1.5;
 }
 
 /* ---- Cards ---- */
 .card {
     background: #ffffff;
-    border: 1px solid #e5e7eb;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-    border-radius: 10px;
-    padding: 1.1rem 1.3rem;
+    border: 1px solid #e7e5e4;
+    border-radius: 8px;
+    padding: 1.05rem 1.25rem;
     margin-bottom: 0.9rem;
-    color: #111827;
+    color: #1c1917;
 }
 .card-critical { border-left: 4px solid #dc2626; }
 .card-high     { border-left: 4px solid #ea580c; }
 .card-medium   { border-left: 4px solid #ca8a04; }
 .card-low      { border-left: 4px solid #16a34a; }
+
+/* ---- Priority & Volume Metric Tiles ---- */
+.priority-tile {
+    background: #faf9f6;
+    border: 1px solid #e7e5e4;
+    border-left: 4px solid #1e3a5f;
+    border-radius: 8px;
+    padding: 0.95rem 1.1rem;
+    text-align: left;
+}
+.priority-val { font-size: 2rem; font-weight: 800; line-height: 1.15; }
+.priority-lbl { font-size: 0.86rem; font-weight: 700; color: #1c1917; margin-top: 4px; }
+.priority-hint { font-size: 0.8rem; color: #44403c; margin-top: 2px; }
+.service-card {
+    background: #ffffff;
+    border: 1px solid #e7e5e4;
+    border-radius: 8px;
+    padding: 1rem 1.1rem;
+    margin-bottom: 0.5rem;
+}
+.service-card-title { font-size: 0.95rem; font-weight: 700; color: #1e3a5f; margin-bottom: 4px; }
+.service-card-desc { font-size: 0.84rem; color: #44403c; line-height: 1.5; }
 
 /* ---- Badges (High-Contrast Light Pills + Icons) ---- */
 .badge {
@@ -213,30 +258,30 @@ div[data-testid="stDecoration"] { display: none; }
 /* ---- Buttons (Primary vs Secondary for Top Navigation) ---- */
 .stButton > button[kind="primary"],
 .stFormSubmitButton > button {
-    background-color: #1d4ed8;
+    background-color: #1e3a5f;
     color: #ffffff;
-    border: 1px solid #1e40af;
+    border: 1px solid #172e4c;
     border-radius: 6px;
     padding: 0.42rem 0.95rem;
     font-weight: 600;
 }
 .stButton > button[kind="primary"]:hover,
 .stFormSubmitButton > button:hover {
-    background-color: #1e40af;
-    border-color: #1e3a8a;
+    background-color: #172e4c;
+    border-color: #0f2239;
 }
 .stButton > button[kind="secondary"] {
     background-color: #ffffff;
-    color: #111827;
-    border: 1px solid #d1d5db;
+    color: #1c1917;
+    border: 1px solid #d6d3d1;
     border-radius: 6px;
     padding: 0.42rem 0.85rem;
     font-weight: 500;
 }
 .stButton > button[kind="secondary"]:hover {
-    background-color: #f3f4f6;
-    border-color: #9ca3af;
-    color: #111827;
+    background-color: #faf9f6;
+    border-color: #a8a29e;
+    color: #1c1917;
 }
 div[data-testid="stHorizontalBlock"]:has([class*="st-key-topnav_"]) {
     gap: 0.35rem !important;
@@ -251,13 +296,14 @@ div[data-testid="stHorizontalBlock"]:has([class*="st-key-topnav_"]) button {
 .top-nav-brand {
     font-size: 1.15rem;
     font-weight: 800;
-    color: #1d4ed8;
+    color: #1e3a5f;
     padding-top: 0.35rem;
     white-space: nowrap;
 }
 .top-nav-divider {
-    border-bottom: 1px solid #e5e7eb;
-    margin: 0.4rem 0 1.1rem 0;
+    border-bottom: 2px solid #1e3a5f;
+    box-shadow: 0 2px 0 #b45309;
+    margin: 0.45rem 0 1.25rem 0;
 }
 .nav-desktop-marker + div [data-testid="stHorizontalBlock"] {
     align-items: center;
@@ -653,44 +699,106 @@ if st.session_state["demo_mode"]:
 # PAGE: HOME
 # ══════════════════════════════════════════════════════════════════════════════
 if page == "Home":
-    page_header(T("home_title"), T("home_sub"))
+    hero_l, hero_r = st.columns([3.2, 2.2])
+    with hero_l:
+        st.markdown(f'<h1 class="civic-hero-title">{esc(T("home_title"))}</h1>', unsafe_allow_html=True)
+        st.markdown(f'<p class="civic-hero-sub">{esc(T("home_sub"))}</p>', unsafe_allow_html=True)
+        cta1, cta2 = st.columns(2)
+        with cta1:
+            if st.button(T("home_cta_submit"), key="home_go_submit", type="primary", width="stretch"):
+                st.session_state["nav_section"] = "Submit Complaint"
+                st.rerun()
+        with cta2:
+            if st.button(T("home_cta_view_all"), key="home_go_all", type="secondary", width="stretch"):
+                st.session_state["nav_section"] = "All Complaints"
+                st.rerun()
 
+    with hero_r:
+        if lang == "hi":
+            n1, n2, n3, n4 = "1. शिकायत दर्ज", "2. समूह मिलान", "3. कारण जाँच", "4. समाधान स्मृति"
+            loop_lbl = "यदि समस्या लौटे → पुनरावृत्ति चेतावनी"
+        else:
+            n1, n2, n3, n4 = "1. Report Issue", "2. Group Reports", "3. Investigate", "4. Record Fix"
+            loop_lbl = "If issue returns → Recurrence Flag"
+        st.markdown(f"""
+        <div style="background:#faf9f6;border:1px solid #e7e5e4;border-radius:8px;padding:0.75rem 0.9rem;">
+          <svg viewBox="0 0 360 190" width="100%" role="img" aria-label="{esc(T('home_wf_hdr'))}">
+            <rect x="14" y="18" width="145" height="44" rx="6" fill="#ffffff" stroke="#1e3a5f" stroke-width="2"/>
+            <text x="86" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a5f">{esc(n1)}</text>
+            <line x1="159" y1="40" x2="195" y2="40" stroke="#78716c" stroke-width="2"/>
+            <polygon points="195,35 203,40 195,45" fill="#78716c"/>
+            <rect x="203" y="18" width="145" height="44" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="2"/>
+            <text x="275" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">{esc(n2)}</text>
+            <line x1="275" y1="62" x2="275" y2="94" stroke="#78716c" stroke-width="2"/>
+            <polygon points="270,94 275,102 280,94" fill="#78716c"/>
+            <rect x="203" y="102" width="145" height="44" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+            <text x="275" y="129" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">{esc(n3)}</text>
+            <line x1="203" y1="124" x2="167" y2="124" stroke="#78716c" stroke-width="2"/>
+            <polygon points="167,119 159,124 167,129" fill="#78716c"/>
+            <rect x="14" y="102" width="145" height="44" rx="6" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+            <text x="86" y="129" text-anchor="middle" font-size="13" font-weight="700" fill="#15803d">{esc(n4)}</text>
+            <rect x="30" y="158" width="300" height="24" rx="4" fill="#f5f3ff" stroke="#ddd6fe" stroke-width="1"/>
+            <text x="180" y="174" text-anchor="middle" font-size="11.5" font-weight="600" fill="#5b21b6">{esc(loop_lbl)}</text>
+          </svg>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown(f'<div class="section-header" style="margin-top:1.1rem;">{esc(T("home_wf_hdr"))}</div>', unsafe_allow_html=True)
     st.markdown(f"""
     <div class="workflow-strip">
-      <div class="workflow-step">
-        <div class="workflow-step-num">{esc(T('step1_num'))}</div>
-        <div class="workflow-step-title">{esc(T('step1_title'))}</div>
-        <div class="workflow-step-desc">{esc(T('step1_desc'))}</div>
+      <div class="workflow-step wf-1">
+        <div class="workflow-step-num">{esc(T('wf4_1_num'))}</div>
+        <div class="workflow-step-title">{esc(T('wf4_1_title'))}</div>
+        <div class="workflow-step-desc">{esc(T('wf4_1_desc'))}</div>
       </div>
-      <div class="workflow-step">
-        <div class="workflow-step-num">{esc(T('step2_num'))}</div>
-        <div class="workflow-step-title">{esc(T('step2_title'))}</div>
-        <div class="workflow-step-desc">{esc(T('step2_desc'))}</div>
+      <div class="workflow-step wf-2">
+        <div class="workflow-step-num">{esc(T('wf4_2_num'))}</div>
+        <div class="workflow-step-title">{esc(T('wf4_2_title'))}</div>
+        <div class="workflow-step-desc">{esc(T('wf4_2_desc'))}</div>
       </div>
-      <div class="workflow-step">
-        <div class="workflow-step-num">{esc(T('step3_num'))}</div>
-        <div class="workflow-step-title">{esc(T('step3_title'))}</div>
-        <div class="workflow-step-desc">{esc(T('step3_desc'))}</div>
+      <div class="workflow-step wf-3">
+        <div class="workflow-step-num">{esc(T('wf4_3_num'))}</div>
+        <div class="workflow-step-title">{esc(T('wf4_3_title'))}</div>
+        <div class="workflow-step-desc">{esc(T('wf4_3_desc'))}</div>
+      </div>
+      <div class="workflow-step wf-4">
+        <div class="workflow-step-num">{esc(T('wf4_4_num'))}</div>
+        <div class="workflow-step-title">{esc(T('wf4_4_title'))}</div>
+        <div class="workflow-step-desc">{esc(T('wf4_4_desc'))}</div>
       </div>
     </div>
     """, unsafe_allow_html=True)
 
-    st.markdown(f'<div class="section-header">{esc(T("home_summary_hdr"))}</div>', unsafe_allow_html=True)
-    h_cols = st.columns(6)
-    h_kpis = [
-        (metrics['total_complaints'],   T("kpi_total_c"),     "#1d4ed8", T("kpi_total_c_hint")),
-        (metrics['open_complaints'],    T("kpi_open_c"),      "#c2410c", T("kpi_open_c_hint")),
-        (metrics['total_incidents'],    T("kpi_total_i"),     "#374151", T("kpi_total_i_hint")),
-        (metrics['active_incidents'],   T("kpi_active_i"),    "#b91c1c", T("kpi_active_i_hint")),
-        (metrics['resolved_incidents'], T("kpi_resolved"),    "#15803d", T("kpi_resolved_hint")),
-        (metrics['recurrences'],        T("kpi_recurrences"), "#6d28d9", T("kpi_recurrences_hint")),
+    st.markdown(f'<div class="section-header">{esc(T("home_priority_hdr"))}</div>', unsafe_allow_html=True)
+    p1, p2, p3 = st.columns(3)
+    priority_items = [
+        (p1, metrics['open_complaints'],  T("kpi_open_c"),      "#b45309", T("kpi_open_c_hint")),
+        (p2, metrics['active_incidents'], T("kpi_active_i"),    "#991b1b", T("kpi_active_i_hint")),
+        (p3, metrics['recurrences'],      T("kpi_recurrences"), "#6d28d9", T("kpi_recurrences_hint")),
     ]
-    for col, (val, label, color, hint) in zip(h_cols, h_kpis):
+    for col, val, lbl, clr, hnt in priority_items:
         with col:
-            st.markdown(metric_tile(val, label, color, hint), unsafe_allow_html=True)
+            st.markdown(f"""
+            <div class="priority-tile" style="border-left-color:{clr};">
+              <div class="priority-val" style="color:{clr};">{val}</div>
+              <div class="priority-lbl">{esc(lbl)}</div>
+              <div class="priority-hint">{esc(hnt)}</div>
+            </div>
+            """, unsafe_allow_html=True)
 
-    st.markdown("<br>", unsafe_allow_html=True)
+    st.markdown(f'<div class="section-header" style="margin-top:1.1rem;">{esc(T("home_volume_hdr"))}</div>', unsafe_allow_html=True)
+    v1, v2, v3 = st.columns(3)
+    vol_items = [
+        (v1, metrics['total_complaints'],   T("kpi_total_c"),  "#1e3a5f", T("kpi_total_c_hint")),
+        (v2, metrics['total_incidents'],    T("kpi_total_i"),  "#44403c", T("kpi_total_i_hint")),
+        (v3, metrics['resolved_incidents'], T("kpi_resolved"), "#15803d", T("kpi_resolved_hint")),
+    ]
+    for col, val, lbl, clr, hnt in vol_items:
+        with col:
+            st.markdown(metric_tile(val, lbl, clr, hnt), unsafe_allow_html=True)
+
     if metrics['recurrences'] > 0:
+        st.markdown("<br>", unsafe_allow_html=True)
         st.markdown(f"""
         <div class="recurrence-warning">
           <h4>{esc(T('rec_callout_hdr', n=metrics['recurrences']))}</h4>
@@ -698,28 +806,33 @@ if page == "Home":
         </div>
         """, unsafe_allow_html=True)
 
-    qa1, qa2, qa3 = st.columns(3)
-    with qa1:
-        if st.button(T("btn_go_submit"), key="home_go_submit", type="primary", width="stretch"):
-            st.session_state["nav_section"] = "Submit Complaint"
-            st.rerun()
-    with qa2:
-        if st.button(T("btn_go_dash"), key="home_go_dash", type="secondary", width="stretch"):
-            st.session_state["nav_section"] = "Dashboard"
-            st.rerun()
-    with qa3:
-        if st.button(T("btn_go_inc"), key="home_go_inc", type="secondary", width="stretch"):
-            st.session_state["nav_section"] = "Incidents"
-            st.rerun()
+    st.markdown(f'<div class="section-header" style="margin-top:1.25rem;">{esc(T("home_services_hdr"))}</div>', unsafe_allow_html=True)
+    s1, s2, s3 = st.columns(3)
+    services = [
+        (s1, T("srv_track_title"),    T("srv_track_desc"),    T("nav_All Complaints"), "All Complaints", "home_srv_all"),
+        (s2, T("srv_cluster_title"),  T("srv_cluster_desc"),  T("nav_Incidents"),      "Incidents",      "home_srv_inc"),
+        (s3, T("srv_insights_title"), T("srv_insights_desc"), T("nav_Insights"),       "Insights",       "home_srv_ins"),
+    ]
+    for col, stitle, sdesc, sbtn, target_sec, skey in services:
+        with col:
+            st.markdown(f"""
+            <div class="service-card">
+              <div class="service-card-title">{esc(stitle)}</div>
+              <div class="service-card-desc">{esc(sdesc)}</div>
+            </div>
+            """, unsafe_allow_html=True)
+            if st.button(sbtn, key=skey, type="secondary", width="stretch"):
+                st.session_state["nav_section"] = target_sec
+                st.rerun()
 
     if metrics['total_complaints'] == 0:
         st.markdown("<br>", unsafe_allow_html=True)
         st.markdown(f"""
-        <div class="card" style="text-align:center;padding:1.5rem;">
-          <div style="font-size:1.05rem;font-weight:700;color:#111827;margin-bottom:6px;">
+        <div class="card" style="text-align:center;padding:1.4rem;background:#faf9f6;">
+          <div style="font-size:1.05rem;font-weight:700;color:#1c1917;margin-bottom:6px;">
             {esc(T('empty_live_title'))}
           </div>
-          <div style="color:#4b5563;font-size:0.9rem;max-width:620px;margin:0 auto;">
+          <div style="color:#44403c;font-size:0.9rem;max-width:620px;margin:0 auto;">
             {T('empty_live_desc')}
           </div>
         </div>

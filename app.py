@@ -70,11 +70,19 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     padding: 5px 4px;
 }
 
-/* ---- Keyboard Focus Accessibility ---- */
-button:focus-visible, input:focus-visible, select:focus-visible,
-textarea:focus-visible, [tabindex]:focus-visible {
-    outline: 2px solid #1e3a5f !important;
+/* ---- Keyboard Focus Accessibility & Reduced Motion ---- */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, [role="button"]:focus-visible, [role="tab"]:focus-visible,
+[tabindex]:focus-visible {
+    outline: 3px solid #1e3a5f !important;
     outline-offset: 2px !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
 
 /* ---- Page Header & Orientation ---- */
@@ -134,9 +142,9 @@ textarea:focus-visible, [tabindex]:focus-visible {
 .workflow-step.wf-3 { border-top-color: #0f766e; }
 .workflow-step.wf-4 { border-top-color: #15803d; }
 .workflow-step-num {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 700;
-    color: #b45309;
+    color: #92400e;
     text-transform: uppercase;
     letter-spacing: 0.06em;
 }
@@ -429,6 +437,29 @@ def page_header(title, subtitle):
     """, unsafe_allow_html=True)
 
 
+def render_section_header(title: str, margin_top: str = "0"):
+    """Semantic H2 section heading matching the civic-service visual style."""
+    style = f' style="margin-top:{margin_top};"' if margin_top != "0" else ""
+    st.markdown(f'<h2 class="section-header"{style}>{esc(title)}</h2>', unsafe_allow_html=True)
+
+
+def render_language_buttons(prefix: str, active_lang: str):
+    """Shared language toggle renderer for desktop header and mobile menu."""
+    cols = st.columns(len(SUPPORTED_LANGUAGES))
+    for col, (lcode, lmeta) in zip(cols, SUPPORTED_LANGUAGES.items()):
+        key_name = f"{prefix}_lang_{lcode}" if prefix else f"lang_{lcode}"
+        with col:
+            if st.button(
+                lmeta["native"],
+                key=key_name,
+                type="primary" if active_lang == lcode else "secondary",
+                width="stretch",
+            ):
+                st.session_state["lang"] = lcode
+                st.query_params["lang"] = lcode
+                st.rerun()
+
+
 def metric_tile(value, label, color="#1d4ed8", hint=""):
     hint_html = f'<div class="metric-hint">{esc(hint)}</div>' if hint else ""
     return f"""
@@ -663,13 +694,7 @@ with hdr_l:
         unsafe_allow_html=True,
     )
 with hdr_r:
-    lang_cols = st.columns(len(SUPPORTED_LANGUAGES))
-    for lcol, (lcode, lmeta) in zip(lang_cols, SUPPORTED_LANGUAGES.items()):
-        with lcol:
-            if st.button(lmeta["native"], key=f"lang_{lcode}", type="primary" if lang == lcode else "secondary", width="stretch"):
-                st.session_state["lang"] = lcode
-                st.query_params["lang"] = lcode
-                st.rerun()
+    render_language_buttons("", lang)
 
 nav_cols = st.columns([1.08, 0.95, 1.52, 1.32, 0.84, 0.95, 0.82])
 for idx, sec_key in enumerate(NAV_KEYS):
@@ -681,13 +706,7 @@ for idx, sec_key in enumerate(NAV_KEYS):
 
 st.markdown('<div class="nav-mobile-marker"></div>', unsafe_allow_html=True)
 with st.expander(f"{T('mobile_menu')}: {T(f'nav_{page}')}", expanded=False):
-    m_lang_cols = st.columns(len(SUPPORTED_LANGUAGES))
-    for mcol, (lcode, lmeta) in zip(m_lang_cols, SUPPORTED_LANGUAGES.items()):
-        with mcol:
-            if st.button(lmeta["native"], key=f"mob_lang_{lcode}", type="primary" if lang == lcode else "secondary", width="stretch"):
-                st.session_state["lang"] = lcode
-                st.query_params["lang"] = lcode
-                st.rerun()
+    render_language_buttons("mob", lang)
     for sec_key in NAV_KEYS:
         btn_type = "primary" if page == sec_key else "secondary"
         sec_lbl = T(f"nav_{sec_key}")
@@ -758,7 +777,7 @@ if page == "Home":
         </div>
         """, unsafe_allow_html=True)
 
-    st.markdown(f'<div class="section-header" style="margin-top:1.1rem;">{esc(T("home_wf_hdr"))}</div>', unsafe_allow_html=True)
+    render_section_header(T("home_wf_hdr"), margin_top="1.1rem")
     st.markdown(f"""
     <div class="workflow-strip">
       <div class="workflow-step wf-1">
@@ -784,7 +803,7 @@ if page == "Home":
     </div>
     """, unsafe_allow_html=True)
 
-    st.markdown(f'<div class="section-header">{esc(T("home_priority_hdr"))}</div>', unsafe_allow_html=True)
+    render_section_header(T("home_priority_hdr"))
     p1, p2, p3 = st.columns(3)
     priority_items = [
         (p1, metrics['open_complaints'],  T("kpi_open_c"),      "#b45309", T("kpi_open_c_hint")),
@@ -801,7 +820,7 @@ if page == "Home":
             </div>
             """, unsafe_allow_html=True)
 
-    st.markdown(f'<div class="section-header" style="margin-top:1.1rem;">{esc(T("home_volume_hdr"))}</div>', unsafe_allow_html=True)
+    render_section_header(T("home_volume_hdr"), margin_top="1.1rem")
     v1, v2, v3 = st.columns(3)
     vol_items = [
         (v1, metrics['total_complaints'],   T("kpi_total_c"),  "#1e3a5f", T("kpi_total_c_hint")),
@@ -821,7 +840,7 @@ if page == "Home":
         </div>
         """, unsafe_allow_html=True)
 
-    st.markdown(f'<div class="section-header" style="margin-top:1.25rem;">{esc(T("home_services_hdr"))}</div>', unsafe_allow_html=True)
+    render_section_header(T("home_services_hdr"), margin_top="1.25rem")
     s1, s2, s3 = st.columns(3)
     services = [
         (s1, T("srv_track_title"),    T("srv_track_desc"),    T("nav_All Complaints"), "All Complaints", "home_srv_all"),
@@ -872,8 +891,6 @@ if page == "Home":
 elif page == "Dashboard":
     page_header(T("dash_title"), T("dash_sub"))
 
-    metrics = db.get_dashboard_metrics()
-
     st.markdown(f"""
     <div style="font-size:0.92rem;color:#44403c;margin-bottom:0.85rem;">
       {esc(T('dash_intro'))}
@@ -922,89 +939,100 @@ elif page == "Dashboard":
                 st.rerun()
     else:
 
-        st.markdown(f"### {T('dash_sec1')}")
+        st.markdown(f"## {T('dash_sec1')}")
         # Charts row 1
         c1, c2 = st.columns(2)
 
         with c1:
-            st.markdown(f'<div class="section-header">{esc(T("chart_cat_hdr"))}</div>', unsafe_allow_html=True)
+            render_section_header(T("chart_cat_hdr"))
             st.caption(T("chart_cat_cap"))
             if metrics['by_category']:
                 df_cat = pd.DataFrame(metrics['by_category'])
                 df_cat['category_lbl'] = df_cat['category'].apply(lambda x: tr_category(x, lang))
                 fig = px.bar(df_cat, x='cnt', y='category_lbl', orientation='h',
-                             color='cnt', color_continuous_scale='Blues',
+                             text='cnt', color='cnt', color_continuous_scale='Blues',
                              labels={'cnt': T('chart_loc_y'), 'category_lbl': ''})
+                fig.update_traces(textposition='outside')
                 fig.update_layout(
                     paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                    font_color='#111827', showlegend=False, coloraxis_showscale=False,
-                    margin=dict(l=0, r=0, t=10, b=0), height=280,
+                    font_color='#1c1917', showlegend=False, coloraxis_showscale=False,
+                    margin=dict(l=0, r=20, t=10, b=0), height=280,
                     xaxis=dict(title=T('chart_cat_x'), gridcolor='#e5e7eb'),
                     yaxis=dict(title='', gridcolor='#e5e7eb')
                 )
                 st.plotly_chart(fig, width="stretch")
+                with st.expander(T("chart_data_tbl"), expanded=False):
+                    st.dataframe(df_cat[['category_lbl', 'cnt']].rename(columns={'category_lbl': T('all_cat_lbl').rstrip(':'), 'cnt': T('chart_cat_x')}), width="stretch", hide_index=True)
 
         with c2:
-            st.markdown(f'<div class="section-header">{esc(T("chart_sev_hdr"))}</div>', unsafe_allow_html=True)
+            render_section_header(T("chart_sev_hdr"))
             st.caption(T("chart_sev_cap"))
             if metrics['by_severity']:
                 df_sev = pd.DataFrame(metrics['by_severity'])
-                colors = [SEV_COLOR.get(s, '#6b7280') for s in df_sev['severity']]
+                colors = [SEV_COLOR.get(s, '#475569') for s in df_sev['severity']]
                 labels_with_ico = [f"{SEV_ICON.get(s, '')} {tr_severity(s, lang)}" for s in df_sev['severity']]
                 fig2 = go.Figure(go.Pie(
                     labels=labels_with_ico, values=df_sev['cnt'],
                     hole=0.55, marker_colors=colors,
-                    textinfo='label+percent', textfont_size=12,
+                    textinfo='label+percent+value', textfont_size=12,
                 ))
                 fig2.update_layout(
-                    paper_bgcolor='rgba(0,0,0,0)', font_color='#111827',
+                    paper_bgcolor='rgba(0,0,0,0)', font_color='#1c1917',
                     margin=dict(l=0, r=0, t=10, b=0), height=280,
                     showlegend=True,
-                    legend=dict(font=dict(color='#111827'), bgcolor='rgba(0,0,0,0)')
+                    legend=dict(font=dict(color='#1c1917'), bgcolor='rgba(0,0,0,0)')
                 )
                 st.plotly_chart(fig2, width="stretch")
+                with st.expander(T("chart_data_tbl"), expanded=False):
+                    st.dataframe(pd.DataFrame({'Severity': labels_with_ico, T('chart_loc_y'): df_sev['cnt']}), width="stretch", hide_index=True)
 
-        st.markdown(f"### {T('dash_sec2')}")
+        st.markdown(f"## {T('dash_sec2')}")
         # Charts row 2
         c3, c4 = st.columns(2)
 
         with c3:
-            st.markdown(f'<div class="section-header">{esc(T("chart_loc_hdr"))}</div>', unsafe_allow_html=True)
+            render_section_header(T("chart_loc_hdr"))
             st.caption(T("chart_loc_cap"))
             if metrics['by_location']:
                 df_loc = pd.DataFrame(metrics['by_location'])
-                fig3 = px.bar(df_loc, x='location', y='cnt',
+                fig3 = px.bar(df_loc, x='location', y='cnt', text='cnt',
                               color='cnt', color_continuous_scale='Oranges',
                               labels={'cnt': T('chart_loc_y'), 'location': ''})
+                fig3.update_traces(textposition='outside')
                 fig3.update_layout(
                     paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                    font_color='#111827', showlegend=False, coloraxis_showscale=False,
+                    font_color='#1c1917', showlegend=False, coloraxis_showscale=False,
                     margin=dict(l=0, r=0, t=10, b=0), height=260,
                     xaxis=dict(title='', gridcolor='#e5e7eb', tickangle=-30),
                     yaxis=dict(title=T('chart_loc_y'), gridcolor='#e5e7eb')
                 )
                 st.plotly_chart(fig3, width="stretch")
+                with st.expander(T("chart_data_tbl"), expanded=False):
+                    st.dataframe(df_loc.rename(columns={'location': T('all_loc').rstrip(':'), 'cnt': T('chart_loc_y')}), width="stretch", hide_index=True)
 
         with c4:
-            st.markdown(f'<div class="section-header">{esc(T("chart_trend_hdr"))}</div>', unsafe_allow_html=True)
+            render_section_header(T("chart_trend_hdr"))
             st.caption(T("chart_trend_cap"))
             if metrics['trend']:
                 df_trend = pd.DataFrame(metrics['trend'])
                 fig4 = go.Figure(go.Scatter(
                     x=df_trend['day'], y=df_trend['cnt'],
-                    mode='lines+markers', fill='tozeroy',
-                    line=dict(color='#1d4ed8', width=2),
-                    fillcolor='rgba(29,78,216,0.08)',
-                    marker=dict(size=6, color='#1d4ed8')
+                    mode='lines+markers+text', text=df_trend['cnt'], textposition='top center',
+                    fill='tozeroy',
+                    line=dict(color='#1e3a5f', width=2),
+                    fillcolor='rgba(30,58,95,0.08)',
+                    marker=dict(size=6, color='#1e3a5f')
                 ))
                 fig4.update_layout(
                     paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                    font_color='#111827', showlegend=False,
-                    margin=dict(l=0, r=0, t=10, b=0), height=260,
+                    font_color='#1c1917', showlegend=False,
+                    margin=dict(l=0, r=0, t=18, b=0), height=260,
                     xaxis=dict(title=T('chart_trend_x'), gridcolor='#e5e7eb'),
                     yaxis=dict(title=T('chart_trend_y'), gridcolor='#e5e7eb')
                 )
                 st.plotly_chart(fig4, width="stretch")
+                with st.expander(T("chart_data_tbl"), expanded=False):
+                    st.dataframe(df_trend.rename(columns={'day': T('chart_trend_x'), 'cnt': T('chart_trend_y')}), width="stretch", hide_index=True)
 
         # Recurrence callout
         if metrics['recurrences'] > 0:
@@ -1381,11 +1409,11 @@ elif page == "All Complaints":
 
     # Public Reference Number Lookup (safe, non-PII status summary)
     with st.container(border=True):
-        st.markdown(f"**{T('ref_lookup_hdr')}**")
+        render_section_header(T('ref_lookup_hdr'))
         rc1, rc2 = st.columns([3, 1])
         with rc1:
             ref_query = st.text_input(
-                T("ref_lookup_hdr"),
+                T("ref_input_lbl"),
                 placeholder=T("ref_lookup_ph"),
                 key="ref_lookup_input",
                 label_visibility="collapsed",
@@ -1462,7 +1490,7 @@ elif page == "All Complaints":
                             db.toggle_routing_rule(rule["id"], not bool(rule["active"]))
                             st.rerun()
                     with rc_c:
-                        if st.button("🗑", key=f"rr_del_{rule['id']}"):
+                        if st.button(T("route_del_btn"), key=f"rr_del_{rule['id']}"):
                             db.delete_routing_rule(rule["id"])
                             st.rerun()
 
@@ -1533,11 +1561,7 @@ elif page == "All Complaints":
                 key=f"all_district_{lang}",
             )
         with fc7:
-            existing_teams = sorted({
-                (c.get("assigned_department") or "Unassigned")
-                for c in db.get_all_complaints()
-                if (c.get("assigned_department") or "Unassigned") != "Unassigned"
-            })
+            existing_teams = db.get_distinct_assigned_teams()
             team_opts = ["All", "Unassigned"] + existing_teams
             t_idx = team_opts.index(st.session_state["all_team_val"]) if st.session_state["all_team_val"] in team_opts else 0
             team_filter = st.selectbox(
@@ -1571,6 +1595,7 @@ elif page == "All Complaints":
         if not complaints:
             st.info(T("all_empty"))
         else:
+            audit_map = db.get_all_audit_logs_map()
             for c in complaints:
                 code = c.get('complaint_code') or f"GRV-{c['id']:04d}"
                 dept = c.get('assigned_department') or "Unassigned"
@@ -1589,7 +1614,7 @@ elif page == "All Complaints":
                         st.markdown(f"📍 **{T('all_loc')}** {c['location']}  |  🏷 **{T('all_cat_lbl')}** {tr_category(c['category'], lang)}  |  🏢 **{T('all_dept')}** {dept_disp}")
                         st.markdown(f"🔗 **{T('all_cluster')}** {cluster_txt}")
 
-                        audit_rows = db.get_complaint_audit_log(c['id'])
+                        audit_rows = audit_map.get(c['id'], [])
                         if audit_rows:
                             with st.expander(T("audit_hdr")):
                                 for a in audit_rows:
@@ -1697,7 +1722,7 @@ elif page == "Incidents":
         st.info("अभी कोई घटना समूह नहीं है। शिकायत दर्ज करें या साइडबार से डेमो डेटासेट लोड करें।" if lang == "hi" else "No incidents yet. Submit complaints or load the demo dataset — the system will auto-detect clusters.")
     else:
         # Cluster Dashboard Summary Table
-        st.markdown(f'<div class="section-header">{esc(T("inc_overview"))}</div>', unsafe_allow_html=True)
+        render_section_header(T("inc_overview"))
         table_rows = []
         for inc in incidents:
             rec_txt = (
@@ -1736,9 +1761,11 @@ elif page == "Incidents":
         if view_status != "All":
             incidents = [i for i in incidents if i['status'] == view_status]
 
+        inc_cmap = db.get_all_incident_complaints_map()
+        res_hmap = db.get_all_resolution_history_map()
         for incident in incidents:
-            complaint_list = db.get_incident_complaints(incident['id'])
-            resolution_history = db.get_resolution_history(incident['id'])
+            complaint_list = inc_cmap.get(incident['id'], [])
+            resolution_history = res_hmap.get(incident['id'], [])
 
             status_ico = {
                 "Active": "🔵",
@@ -1977,7 +2004,7 @@ elif page == "Insights":
         st.stop()
     st.session_state.setdefault("insights_view_val", "rci")
     insights_view = st.radio(
-        "Insights View",
+        T("ins_view_lbl"),
         ["rci", "rec"],
         index=0 if st.session_state["insights_view_val"] == "rci" else 1,
         format_func=lambda x, _l=lang: t("ins_tab_rci", _l) if x == "rci" else t("ins_tab_rec", _l),

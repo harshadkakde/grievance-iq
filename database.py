@@ -5,13 +5,17 @@ SQLite schema and all data access functions.
 import sqlite3
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 _CUSTOM_DB_ENV = os.environ.get("GRIEVANCEIQ_DB_PATH", "").strip()
 LIVE_DB_PATH = Path(_CUSTOM_DB_ENV) if _CUSTOM_DB_ENV else (Path(__file__).parent / "grievanceiq.db")
 DEMO_DB_PATH = Path(__file__).parent / "grievanceiq_demo.db"
 DB_PATH = LIVE_DB_PATH
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
 
 
 def get_conn():
@@ -436,6 +440,41 @@ def delete_routing_rule(rule_id):
     conn.execute("DELETE FROM routing_rules WHERE id=?", (rule_id,))
     conn.commit()
     conn.close()
+
+
+def get_distinct_assigned_teams():
+    conn = get_conn()
+    rows = conn.execute(
+        "SELECT DISTINCT assigned_department FROM complaints WHERE assigned_department IS NOT NULL AND trim(assigned_department) != '' AND assigned_department != 'Unassigned' ORDER BY assigned_department"
+    ).fetchall()
+    conn.close()
+    return [r[0] for r in rows]
+
+
+def get_all_audit_logs_map():
+    conn = get_conn()
+    rows = conn.execute(
+        "SELECT * FROM complaint_audit_log ORDER BY changed_at DESC, id DESC"
+    ).fetchall()
+    conn.close()
+    result = {}
+    for r in rows:
+        d = dict(r)
+        result.setdefault(d["complaint_id"], []).append(d)
+    return result
+
+
+def get_all_resolution_history_map():
+    conn = get_conn()
+    rows = conn.execute(
+        "SELECT * FROM resolution_memory ORDER BY resolved_at DESC, id DESC"
+    ).fetchall()
+    conn.close()
+    result = {}
+    for r in rows:
+        d = dict(r)
+        result.setdefault(d["incident_id"], []).append(d)
+    return result
 
 
 def link_complaint_to_incident(complaint_id, incident_id, score, reason):

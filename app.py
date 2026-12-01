@@ -591,13 +591,22 @@ if page == "📊 Dashboard":
           <div style="font-size:1.15rem;font-weight:700;color:#e2e8f0;margin-bottom:6px;">
             Welcome to GrievanceIQ
           </div>
-          <div style="color:#94a3b8;font-size:0.9rem;max-width:620px;margin:0 auto;">
-            Your live database is currently empty. Submit a new complaint via <strong>📝 Submit Complaint</strong>,
-            or click <strong>🎬 Load Sample Dataset (Demo Mode)</strong> in the sidebar to explore 30 realistic
-            campus complaints, semantic clustering, root-cause intelligence, and recurrence detection.
+          <div style="color:#cbd5e1;font-size:0.92rem;max-width:640px;margin:0 auto;">
+            Your live operational database starts empty on a fresh deployment (local <code>.db</code> files are excluded from Git).
+            Submit a real complaint via <strong>📝 Submit Complaint</strong>, or click below to explore 30 sample campus complaints in isolated <strong>Demo Mode</strong>.
           </div>
         </div>
         """, unsafe_allow_html=True)
+        _, btn_center, _ = st.columns([1, 2, 1])
+        with btn_center:
+            if st.button("🎬 Load 30 Sample Complaints (Enter Demo Mode)", key="dash_enter_demo", width="stretch"):
+                st.session_state["demo_mode"] = True
+                db.DB_PATH = db.DEMO_DB_PATH
+                st.session_state["_initialized_db"] = None
+                with st.spinner("Loading 30 realistic campus complaints into isolated Demo Mode..."):
+                    seed_demo_data()
+                st.session_state["candidate_clusters"] = []
+                st.rerun()
     else:
 
         # Charts row 1

@@ -128,6 +128,9 @@ html, body, [data-testid="stAppViewContainer"] {
 [data-testid="stSidebar"] .stCaption {
     color: #e2e8f0 !important;
 }
+[data-testid="stSidebar"] .badge {
+    color: #0f172a !important;
+}
 [data-testid="stSidebar"] input {
     background-color: rgba(255, 255, 255, 0.95) !important;
     color: #0f172a !important;
@@ -437,7 +440,8 @@ textarea:focus-visible, [role="button"]:focus-visible, [role="tab"]:focus-visibl
     letter-spacing: 0.04em;
 }
 /* ---- Hide Streamlit Chrome (keep header toggle accessible on mobile) ---- */
-#MainMenu, footer { visibility: hidden; }
+#MainMenu { visibility: hidden; }
+.civic-footer { visibility: visible !important; }
 [data-testid="stToolbar"] { visibility: hidden; }
 div[data-testid="stDecoration"] { display: none; }
 
@@ -2677,8 +2681,8 @@ footer_priv = (
     else "Privacy Note: User data should be handled responsibly. Please submit only operational issue details needed for resolution."
 )
 st.markdown(f"""
-<footer class="civic-footer">
+<div class="civic-footer" role="contentinfo">
   <div style="font-weight:700;color:#0f2942;">{esc(footer_title)}</div>
   <div style="font-size:0.78rem;color:#475569;margin-top:4px;">{esc(footer_priv)}</div>
-</footer>
+</div>
 """, unsafe_allow_html=True)

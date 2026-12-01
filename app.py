@@ -18,11 +18,19 @@ import similarity as sim
 import ai_engine as ai
 import clustering as cl
 from demo_data import seed_demo_data
+from i18n import t, tr_status, tr_severity, tr_category, tr_confidence, NAV_KEYS
 
 st.session_state.setdefault("similarity_threshold", cl.DEFAULT_SIMILARITY_THRESHOLD)
 st.session_state.setdefault("demo_mode", False)
 st.session_state.setdefault("nav_section", "Home")
-st.session_state.setdefault("insights_tab", "🧠 Root-Cause Intelligence")
+st.session_state.setdefault("insights_tab", "rci")
+if "lang" not in st.session_state:
+    qp_lang = st.query_params.get("lang", "en")
+    st.session_state["lang"] = qp_lang if qp_lang in ("en", "hi") else "en"
+
+
+def T(key: str, **kwargs) -> str:
+    return t(key, st.session_state.get("lang", "en"), **kwargs)
 
 # ── Page config ────────────────────────────────────────────────────────────────
 st.set_page_config(
@@ -41,12 +49,13 @@ if st.session_state.get("_initialized_db") != str(db.DB_PATH):
 # ── Custom CSS (Clean Light-Mode Service-Operations Design System) ────────────
 st.markdown("""
 <style>
-/* ---- Base & Typography ---- */
+/* ---- Base & Devanagari-Ready Typography ---- */
 html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     background-color: #ffffff;
     color: #111827;
+    font-family: "Noto Sans Devanagari", "Nirmala UI", "Mangal", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 15px;
-    line-height: 1.55;
+    line-height: 1.65;
 }
 [data-testid="stSidebar"] {
     background-color: #f8fafc;
@@ -342,13 +351,15 @@ STATUS_ICON = {
 def severity_badge(sev):
     cls = sev.lower().replace(" ", "")
     ico = SEV_ICON.get(sev, "•")
-    return f'<span class="badge badge-{cls}">{ico} {esc(sev)}</span>'
+    lbl = tr_severity(sev, st.session_state.get("lang", "en"))
+    return f'<span class="badge badge-{cls}">{ico} {esc(lbl)}</span>'
 
 
 def status_badge(status):
     cls = status.lower().replace(" ", "")
     ico = STATUS_ICON.get(status, "•")
-    return f'<span class="badge badge-{cls}">{ico} {esc(status)}</span>'
+    lbl = tr_status(status, st.session_state.get("lang", "en"))
+    return f'<span class="badge badge-{cls}">{ico} {esc(lbl)}</span>'
 
 
 def page_header(title, subtitle):
@@ -438,53 +449,56 @@ def render_incident_timeline(incident_id):
 
 def render_ai_analysis_card(analysis):
     """Renders structured AI intelligence output, clearly separating observed evidence from hypotheses."""
+    lang = st.session_state.get("lang", "en")
     is_gemini = analysis.get("source") == "gemini"
     badge_cls = "badge-active" if is_gemini else "badge-inprogress"
     badge_ico = "✨" if is_gemini else "⚙️"
-    kws = esc(", ".join(analysis.get("keywords") or []) or "none")
+    src_lbl = T("ai_active") if is_gemini else T("ai_fallback")
+    kws = esc(", ".join(analysis.get("keywords") or []) or "—")
     obs_items = "".join(f"<li>{esc(item)}</li>" for item in (analysis.get("observed_evidence") or []))
     err_html = (
         f'<div class="alert-warn" style="font-size:0.82rem;margin-top:6px;">ℹ {esc(analysis["error_note"])}</div>'
         if analysis.get("error_note") else ""
     )
-    conf_color = CONF_COLOR.get(analysis.get("confidence"), "#94a3b8")
+    conf_val = analysis.get("confidence", "")
+    conf_color = CONF_COLOR.get(conf_val, "#4b5563")
 
     st.markdown(f"""
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <span style="font-weight:700;font-size:1rem;color:#1d4ed8;">🧠 AI Intelligence Analysis</span>
-        <span class="badge {badge_cls}">{badge_ico} {esc(analysis.get('source_label', 'Fallback Mode'))}</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+        <span style="font-weight:700;font-size:1rem;color:#1d4ed8;">{esc(T('ai_card_hdr'))}</span>
+        <span class="badge {badge_cls}">{badge_ico} {esc(src_lbl)}</span>
       </div>
       {err_html}
       <div style="font-size:0.9rem;color:#111827;margin-bottom:8px;">
-        <strong>Summary:</strong> {esc(analysis.get('summary', ''))}
+        <strong>{esc(T('ai_summary_lbl'))}</strong> {esc(analysis.get('summary', ''))}
       </div>
       <div style="font-size:0.84rem;color:#374151;margin-bottom:10px;">
-        <strong>Category:</strong> {esc(analysis.get('category'))} &nbsp;|&nbsp;
-        <strong>Department:</strong> {esc(analysis.get('department'))} &nbsp;|&nbsp;
-        <strong>Suggested Severity:</strong> {esc(analysis.get('severity_suggestion'))} &nbsp;|&nbsp;
-        <strong>Extracted Location/Entity:</strong> {esc(analysis.get('location_entity'))}
-        <br><strong>Keywords:</strong> <code>{kws}</code>
-        <br><strong>Possible Related Issue:</strong> {esc(analysis.get('possible_related_issue'))}
+        <strong>{esc(T('ai_cat_lbl'))}</strong> {esc(tr_category(analysis.get('category', ''), lang))} &nbsp;|&nbsp;
+        <strong>{esc(T('ai_dept_lbl'))}</strong> {esc(analysis.get('department'))} &nbsp;|&nbsp;
+        <strong>{esc(T('ai_sev_lbl'))}</strong> {esc(tr_severity(analysis.get('severity_suggestion', ''), lang))} &nbsp;|&nbsp;
+        <strong>{esc(T('ai_loc_lbl'))}</strong> {esc(analysis.get('location_entity'))}
+        <br><strong>{esc(T('ai_kw_lbl'))}</strong> <code>{kws}</code>
+        <br><strong>{esc(T('ai_rel_lbl'))}</strong> {esc(analysis.get('possible_related_issue'))}
       </div>
       <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;padding:0.75rem 1rem;margin-bottom:8px;">
         <div style="font-size:0.8rem;font-weight:700;color:#1e40af;text-transform:uppercase;letter-spacing:.05em;">
-          📌 Observed Evidence (Facts)
+          {esc(T('ai_obs_hdr'))}
         </div>
         <ul style="margin:4px 0 0 18px;font-size:0.85rem;color:#1f2937;">{obs_items}</ul>
       </div>
       <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:0.75rem 1rem;">
         <div style="font-size:0.8rem;font-weight:700;color:#92400e;text-transform:uppercase;letter-spacing:.05em;">
-          🔬 AI Hypothesis (Not Confirmed)
+          {esc(T('ai_hyp_hdr'))}
         </div>
         <div style="font-size:0.9rem;color:#111827;margin-top:4px;">
           <strong>{esc(analysis.get('probable_root_cause'))}</strong>
         </div>
         <div style="font-size:0.82rem;color:{conf_color};margin-top:4px;">
-          <strong>Confidence:</strong> {esc(analysis.get('confidence'))} — {esc(analysis.get('confidence_explanation'))}
+          <strong>{esc(T('ai_conf_lbl'))}</strong> {esc(tr_confidence(conf_val, lang))} — {esc(analysis.get('confidence_explanation'))}
         </div>
         <div style="font-size:0.85rem;color:#1f2937;margin-top:6px;">
-          <strong>Preventive Recommendation:</strong> {esc(analysis.get('preventive_action'))}
+          <strong>{esc(T('ai_prev_lbl'))}</strong> {esc(analysis.get('preventive_action'))}
         </div>
       </div>
     </div>
@@ -492,12 +506,13 @@ def render_ai_analysis_card(analysis):
 
 
 # ── Sidebar (Stats, Demo Mode & AI Status) ─────────────────────────────────────
+lang = st.session_state.get("lang", "en")
 with st.sidebar:
-    st.markdown("""
+    st.markdown(f"""
     <div style="padding: 0.4rem 0 0.9rem 0;">
         <div style="font-size:1.35rem;font-weight:800;color:#1d4ed8;">🔍 GrievanceIQ</div>
-        <div style="font-size:0.78rem;color:#4b5563;margin-top:4px;line-height:1.35;">
-          We don't just close complaints. We close the causes behind them.
+        <div style="font-size:0.8rem;color:#4b5563;margin-top:4px;line-height:1.45;">
+          {esc(T('brand_tagline'))}
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -505,18 +520,18 @@ with st.sidebar:
     # Quick stats in sidebar
     metrics = db.get_dashboard_metrics()
     st.markdown(f"""
-    <div style="font-size:0.75rem;color:#4b5563;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;font-weight:700;">Quick Stats</div>
+    <div style="font-size:0.75rem;color:#4b5563;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;font-weight:700;">{esc(T('sidebar_quick_stats'))}</div>
     <div style="display:flex;flex-direction:column;gap:4px;">
       <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #e5e7eb;">
-        <span style="color:#374151;font-size:0.85rem;">Open Complaints</span>
+        <span style="color:#374151;font-size:0.85rem;">{esc(T('sidebar_open'))}</span>
         <span style="color:#1d4ed8;font-weight:700">{metrics['open_complaints']}</span>
       </div>
       <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #e5e7eb;">
-        <span style="color:#374151;font-size:0.85rem;">Active Incidents</span>
+        <span style="color:#374151;font-size:0.85rem;">{esc(T('sidebar_incidents'))}</span>
         <span style="color:#c2410c;font-weight:700">{metrics['active_incidents']}</span>
       </div>
       <div style="display:flex;justify-content:space-between;padding:4px 0;">
-        <span style="color:#374151;font-size:0.85rem;">Recurrences</span>
+        <span style="color:#374151;font-size:0.85rem;">{esc(T('sidebar_recurrences'))}</span>
         <span style="color:#6d28d9;font-weight:700">{metrics['recurrences']}</span>
       </div>
     </div>
@@ -525,81 +540,80 @@ with st.sidebar:
     st.markdown("---")
 
     # Demo Mode controls (isolated from real user data)
-    st.markdown('<div style="font-size:0.75rem;color:#4b5563;margin-bottom:8px;font-weight:700;">DEMO MODE (JUDGES)</div>', unsafe_allow_html=True)
+    st.markdown(f'<div style="font-size:0.75rem;color:#4b5563;margin-bottom:8px;font-weight:700;">{esc(T("sidebar_demo_hdr"))}</div>', unsafe_allow_html=True)
     if not st.session_state["demo_mode"]:
-        if st.button("🎬 Load Sample Dataset (Demo Mode)", width="stretch"):
+        if st.button(T("btn_load_demo"), width="stretch"):
             st.session_state["demo_mode"] = True
             db.DB_PATH = db.DEMO_DB_PATH
             st.session_state["_initialized_db"] = None
-            with st.spinner("Loading 30 realistic campus complaints into isolated Demo Mode..."):
+            with st.spinner("Loading 30 sample complaints..."):
                 result = seed_demo_data()
             st.session_state["candidate_clusters"] = []
-            st.success(f"✅ Demo Mode active: {result['complaints']} complaints, {result['incidents']} incidents, {result['recurrences']} recurrences")
+            st.success(f"✅ {result['complaints']} / {result['incidents']} / {result['recurrences']}")
             st.rerun()
     else:
-        st.markdown('<span class="badge badge-recurrence">🎬 DEMO MODE ACTIVE</span>', unsafe_allow_html=True)
+        st.markdown(f'<span class="badge badge-recurrence">{esc(T("badge_demo_active"))}</span>', unsafe_allow_html=True)
         d_col1, d_col2 = st.columns(2)
         with d_col1:
-            if st.button("🔄 Reset Demo", width="stretch"):
+            if st.button(T("btn_reset_demo"), width="stretch"):
                 db.DB_PATH = db.DEMO_DB_PATH
                 seed_demo_data()
                 st.session_state["candidate_clusters"] = []
-                st.success("Demo data reset!")
                 st.rerun()
         with d_col2:
-            if st.button("🚪 Exit Demo", width="stretch"):
+            if st.button(T("btn_exit_demo"), width="stretch"):
                 st.session_state["demo_mode"] = False
                 st.session_state["candidate_clusters"] = []
                 st.rerun()
 
-        with st.expander("📋 9-Step Judge Demo Script"):
-            st.markdown("""
-1. **Demo Mode** loaded (30 campus complaints).
-2. Open **All Complaints** → filter `Wi-Fi/network` to show the 5 individually worded **Block B** complaints.
-3. Open **Incidents** → click **🔍 Scan Unlinked** → **➕ Create & Confirm Incident Cluster**.
-4. Open the new **Block B** cluster.
-5. Open **Insights → Root-Cause Intelligence** → select the **Block B** cluster to view evidence & probable root cause.
-6. Show the **Preventive Action** recommendation.
-7. Back in **Incidents** → mark it **Resolved** (e.g. `Router restarted`).
-8. Open **Submit Complaint** → submit `"Wi-Fi disconnecting in Block B again"` at `Block B`.
-9. Observe the **⚠ Possible recurrence detected** alert & **Insights → Recurrence Tracker**!
-            """)
-
     ai_status = ai.get_ai_mode_status()
     if ai_status["mode"] == "gemini":
-        st.markdown(f'<div style="margin-top:8px"><span class="badge badge-active">✨ {ai_status["label"]}</span></div>', unsafe_allow_html=True)
+        st.markdown(f'<div style="margin-top:8px"><span class="badge badge-active">✨ {esc(T("ai_active"))}</span></div>', unsafe_allow_html=True)
     else:
-        st.markdown(f'<div style="margin-top:8px"><span class="badge badge-inprogress">⚙️ {ai_status["label"]}</span></div>', unsafe_allow_html=True)
+        st.markdown(f'<div style="margin-top:8px"><span class="badge badge-inprogress">⚙️ {esc(T("ai_fallback"))}</span></div>', unsafe_allow_html=True)
 
 
-# ── Responsive Top Navigation Bar ──────────────────────────────────────────────
-NAV_SECTIONS = [
-    ("Home", "Home"),
-    ("Dashboard", "Dashboard"),
-    ("Submit Complaint", "Submit Complaint"),
-    ("All Complaints", "All Complaints"),
-    ("Incidents", "Incidents"),
-    ("Insights", "Insights"),
-    ("About", "About"),
-]
+# ── Responsive Top Navigation Bar + Language Switcher (English | हिंदी) ───────
 page = st.session_state["nav_section"]
 
 st.markdown('<div class="nav-desktop-marker"></div>', unsafe_allow_html=True)
-nav_cols = st.columns([1.8, 0.85, 1.05, 1.45, 1.3, 1.0, 0.95, 0.85])
+nav_cols = st.columns([1.45, 0.78, 0.95, 1.35, 1.2, 0.92, 0.88, 0.78, 0.72, 0.65])
 with nav_cols[0]:
     st.markdown('<div class="top-nav-brand">🔍 GrievanceIQ</div>', unsafe_allow_html=True)
-for idx, (sec_key, sec_label) in enumerate(NAV_SECTIONS, start=1):
+for idx, sec_key in enumerate(NAV_KEYS, start=1):
     with nav_cols[idx]:
         btn_type = "primary" if page == sec_key else "secondary"
-        if st.button(sec_label, key=f"topnav_{sec_key}", type=btn_type, width="stretch"):
+        if st.button(T(f"nav_{sec_key}"), key=f"topnav_{sec_key}", type=btn_type, width="stretch"):
             st.session_state["nav_section"] = sec_key
             st.rerun()
+with nav_cols[8]:
+    if st.button("English", key="lang_en", type="primary" if lang == "en" else "secondary", width="stretch"):
+        st.session_state["lang"] = "en"
+        st.query_params["lang"] = "en"
+        st.rerun()
+with nav_cols[9]:
+    if st.button("हिंदी", key="lang_hi", type="primary" if lang == "hi" else "secondary", width="stretch"):
+        st.session_state["lang"] = "hi"
+        st.query_params["lang"] = "hi"
+        st.rerun()
 
 st.markdown('<div class="nav-mobile-marker"></div>', unsafe_allow_html=True)
-with st.expander(f"☰ Menu · Current: {page}", expanded=False):
-    for sec_key, sec_label in NAV_SECTIONS:
+with st.expander(f"{T('mobile_menu')}: {T(f'nav_{page}')}", expanded=False):
+    m_l1, m_l2 = st.columns(2)
+    with m_l1:
+        if st.button("English", key="mob_lang_en", type="primary" if lang == "en" else "secondary", width="stretch"):
+            st.session_state["lang"] = "en"
+            st.query_params["lang"] = "en"
+            st.rerun()
+    with m_l2:
+        if st.button("हिंदी", key="mob_lang_hi", type="primary" if lang == "hi" else "secondary", width="stretch"):
+            st.session_state["lang"] = "hi"
+            st.query_params["lang"] = "hi"
+            st.rerun()
+    for sec_key in NAV_KEYS:
         btn_type = "primary" if page == sec_key else "secondary"
-        label_txt = f"▶ {sec_label}" if page == sec_key else sec_label
+        sec_lbl = T(f"nav_{sec_key}")
+        label_txt = f"▶ {sec_lbl}" if page == sec_key else sec_lbl
         if st.button(label_txt, key=f"mobnav_{sec_key}", type=btn_type, width="stretch"):
             st.session_state["nav_section"] = sec_key
             st.rerun()
@@ -609,10 +623,10 @@ st.markdown('<div class="top-nav-divider"></div>', unsafe_allow_html=True)
 
 # ── Prominent Demo Mode Banner ─────────────────────────────────────────────────
 if st.session_state["demo_mode"]:
-    st.markdown("""
+    st.markdown(f"""
     <div style="background:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid #1d4ed8;border-radius:8px;padding:0.75rem 1rem;margin-bottom:1.1rem;">
       <span style="color:#111827;font-size:0.9rem;">
-        🎬 <strong>DEMO MODE ACTIVE (Sample Data Only)</strong> — Viewing an isolated 30-complaint campus sample dataset (<code>grievanceiq_demo.db</code>). Real operational records are stored separately and remain untouched.
+        🎬 {T('demo_banner')}
       </span>
     </div>
     """, unsafe_allow_html=True)
@@ -622,42 +636,37 @@ if st.session_state["demo_mode"]:
 # PAGE: HOME
 # ══════════════════════════════════════════════════════════════════════════════
 if page == "Home":
-    page_header(
-        "🔍 Welcome to GrievanceIQ",
-        "<strong>We don't just close complaints. We close the causes behind them.</strong> "
-        "GrievanceIQ helps college administration and maintenance teams group related complaints, "
-        "surface probable root causes, and detect when resolved issues return."
-    )
+    page_header(T("home_title"), T("home_sub"))
 
-    st.markdown("""
+    st.markdown(f"""
     <div class="workflow-strip">
       <div class="workflow-step">
-        <div class="workflow-step-num">Step 1 · Intake & Grouping</div>
-        <div class="workflow-step-title">Submit & Cluster Complaints</div>
-        <div class="workflow-step-desc">Individual complaints are analyzed and grouped by semantic similarity, location, and category.</div>
+        <div class="workflow-step-num">{esc(T('step1_num'))}</div>
+        <div class="workflow-step-title">{esc(T('step1_title'))}</div>
+        <div class="workflow-step-desc">{esc(T('step1_desc'))}</div>
       </div>
       <div class="workflow-step">
-        <div class="workflow-step-num">Step 2 · Investigation</div>
-        <div class="workflow-step-title">Review Probable Root Causes</div>
-        <div class="workflow-step-desc">AI hypotheses are separated from verified database evidence so teams inspect the right cause.</div>
+        <div class="workflow-step-num">{esc(T('step2_num'))}</div>
+        <div class="workflow-step-title">{esc(T('step2_title'))}</div>
+        <div class="workflow-step-desc">{esc(T('step2_desc'))}</div>
       </div>
       <div class="workflow-step">
-        <div class="workflow-step-num">Step 3 · Resolution Memory</div>
-        <div class="workflow-step-title">Detect & Prevent Recurrence</div>
-        <div class="workflow-step-desc">Past fixes are remembered. If similar complaints return, GrievanceIQ flags the recurrence.</div>
+        <div class="workflow-step-num">{esc(T('step3_num'))}</div>
+        <div class="workflow-step-title">{esc(T('step3_title'))}</div>
+        <div class="workflow-step-desc">{esc(T('step3_desc'))}</div>
       </div>
     </div>
     """, unsafe_allow_html=True)
 
-    st.markdown('<div class="section-header">Live Operational Summary</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="section-header">{esc(T("home_summary_hdr"))}</div>', unsafe_allow_html=True)
     h_cols = st.columns(6)
     h_kpis = [
-        (metrics['total_complaints'],   "Total Complaints", "#1d4ed8", "All individual reports"),
-        (metrics['open_complaints'],    "Open Complaints",  "#c2410c", "Awaiting action"),
-        (metrics['total_incidents'],    "Total Incidents",  "#374151", "Grouped issue clusters"),
-        (metrics['active_incidents'],   "Active Incidents", "#b91c1c", "Currently being handled"),
-        (metrics['resolved_incidents'], "Resolved",         "#15803d", "Marked fixed"),
-        (metrics['recurrences'],        "🔁 Recurrences",   "#6d28d9", "Returned after fix"),
+        (metrics['total_complaints'],   T("kpi_total_c"),     "#1d4ed8", T("kpi_total_c_hint")),
+        (metrics['open_complaints'],    T("kpi_open_c"),      "#c2410c", T("kpi_open_c_hint")),
+        (metrics['total_incidents'],    T("kpi_total_i"),     "#374151", T("kpi_total_i_hint")),
+        (metrics['active_incidents'],   T("kpi_active_i"),    "#b91c1c", T("kpi_active_i_hint")),
+        (metrics['resolved_incidents'], T("kpi_resolved"),    "#15803d", T("kpi_resolved_hint")),
+        (metrics['recurrences'],        T("kpi_recurrences"), "#6d28d9", T("kpi_recurrences_hint")),
     ]
     for col, (val, label, color, hint) in zip(h_cols, h_kpis):
         with col:
@@ -667,46 +676,44 @@ if page == "Home":
     if metrics['recurrences'] > 0:
         st.markdown(f"""
         <div class="recurrence-warning">
-          <h4>🔁 Recurrence Signal — {metrics['recurrences']} Active Recurrence(s) Detected</h4>
-          <p style="color:#1f2937;margin:0;font-size:0.9rem;">
-            Previously resolved incidents have new matching complaints. Open <strong>Insights → Recurrence Tracker</strong> to review prior fixes.
-          </p>
+          <h4>{esc(T('rec_callout_hdr', n=metrics['recurrences']))}</h4>
+          <p style="color:#1f2937;margin:0;font-size:0.9rem;">{T('rec_callout_body')}</p>
         </div>
         """, unsafe_allow_html=True)
 
     qa1, qa2, qa3 = st.columns(3)
     with qa1:
-        if st.button("📝 Submit a Complaint", key="home_go_submit", type="primary", width="stretch"):
+        if st.button(T("btn_go_submit"), key="home_go_submit", type="primary", width="stretch"):
             st.session_state["nav_section"] = "Submit Complaint"
             st.rerun()
     with qa2:
-        if st.button("📊 Open Full Dashboard", key="home_go_dash", type="secondary", width="stretch"):
+        if st.button(T("btn_go_dash"), key="home_go_dash", type="secondary", width="stretch"):
             st.session_state["nav_section"] = "Dashboard"
             st.rerun()
     with qa3:
-        if st.button("⚡ Review Incidents", key="home_go_inc", type="secondary", width="stretch"):
+        if st.button(T("btn_go_inc"), key="home_go_inc", type="secondary", width="stretch"):
             st.session_state["nav_section"] = "Incidents"
             st.rerun()
 
     if metrics['total_complaints'] == 0:
         st.markdown("<br>", unsafe_allow_html=True)
-        st.markdown("""
+        st.markdown(f"""
         <div class="card" style="text-align:center;padding:1.5rem;">
           <div style="font-size:1.05rem;font-weight:700;color:#111827;margin-bottom:6px;">
-            Live Database Starts Empty
+            {esc(T('empty_live_title'))}
           </div>
           <div style="color:#4b5563;font-size:0.9rem;max-width:620px;margin:0 auto;">
-            Submit a real complaint above, or load the 30-complaint campus sample dataset in isolated <strong>Demo Mode</strong> to explore all features immediately.
+            {T('empty_live_desc')}
           </div>
         </div>
         """, unsafe_allow_html=True)
         _, b_mid, _ = st.columns([1, 2, 1])
         with b_mid:
-            if st.button("🎬 Load 30 Sample Complaints (Enter Demo Mode)", key="home_enter_demo", type="primary", width="stretch"):
+            if st.button(T("btn_enter_demo_main"), key="home_enter_demo", type="primary", width="stretch"):
                 st.session_state["demo_mode"] = True
                 db.DB_PATH = db.DEMO_DB_PATH
                 st.session_state["_initialized_db"] = None
-                with st.spinner("Loading 30 realistic campus complaints into isolated Demo Mode..."):
+                with st.spinner("Loading 30 sample complaints..."):
                     seed_demo_data()
                 st.session_state["candidate_clusters"] = []
                 st.rerun()
@@ -716,119 +723,107 @@ if page == "Home":
 # PAGE: DASHBOARD
 # ══════════════════════════════════════════════════════════════════════════════
 elif page == "Dashboard":
-    page_header(
-        "📊 Operational Dashboard",
-        "<strong>GrievanceIQ</strong> — <em>\"We don't just close complaints. We close the causes behind them.\"</em> "
-        "Track campus complaints, grouped incidents, and recurring issues in one place."
-    )
+    page_header(T("dash_title"), T("dash_sub"))
 
-    st.markdown("""
+    st.markdown(f"""
     <div class="workflow-strip">
       <div class="workflow-step">
-        <div class="workflow-step-num">Step 1 · Intake & Grouping</div>
-        <div class="workflow-step-title">Submit & Cluster Complaints</div>
-        <div class="workflow-step-desc">Individual complaints are analyzed and grouped by semantic similarity, location, and category.</div>
+        <div class="workflow-step-num">{esc(T('step1_num'))}</div>
+        <div class="workflow-step-title">{esc(T('step1_title'))}</div>
+        <div class="workflow-step-desc">{esc(T('step1_desc'))}</div>
       </div>
       <div class="workflow-step">
-        <div class="workflow-step-num">Step 2 · Investigation</div>
-        <div class="workflow-step-title">Review Probable Root Causes</div>
-        <div class="workflow-step-desc">AI hypotheses are separated from verified database evidence so teams inspect the right cause.</div>
+        <div class="workflow-step-num">{esc(T('step2_num'))}</div>
+        <div class="workflow-step-title">{esc(T('step2_title'))}</div>
+        <div class="workflow-step-desc">{esc(T('step2_desc'))}</div>
       </div>
       <div class="workflow-step">
-        <div class="workflow-step-num">Step 3 · Resolution Memory</div>
-        <div class="workflow-step-title">Detect & Prevent Recurrence</div>
-        <div class="workflow-step-desc">Past fixes are remembered. If similar complaints return, GrievanceIQ flags the recurrence.</div>
+        <div class="workflow-step-num">{esc(T('step3_num'))}</div>
+        <div class="workflow-step-title">{esc(T('step3_title'))}</div>
+        <div class="workflow-step-desc">{esc(T('step3_desc'))}</div>
       </div>
     </div>
     """, unsafe_allow_html=True)
 
     metrics = db.get_dashboard_metrics()
 
-    st.markdown("""
+    st.markdown(f"""
     <div style="font-size:0.9rem;color:#374151;margin-bottom:0.75rem;">
-      This dashboard summarizes all recorded campus complaints and grouped incidents from the database.
-      Use the key numbers below to spot open backlogs, active group investigations, and issues that returned after being marked fixed.
+      {esc(T('dash_intro'))}
     </div>
     """, unsafe_allow_html=True)
 
     # Top KPI tiles (clear order with beginner-friendly hints)
     cols = st.columns(6)
     kpis = [
-        (metrics['total_complaints'],   "Total Complaints", "#1d4ed8", "All individual reports"),
-        (metrics['open_complaints'],    "Open Complaints",  "#c2410c", "Awaiting action"),
-        (metrics['total_incidents'],    "Total Incidents",  "#374151", "Grouped issue clusters"),
-        (metrics['active_incidents'],   "Active Incidents", "#b91c1c", "Currently being handled"),
-        (metrics['resolved_incidents'], "Resolved",         "#15803d", "Marked fixed"),
-        (metrics['recurrences'],        "🔁 Recurrences",   "#6d28d9", "Returned after fix"),
+        (metrics['total_complaints'],   T("kpi_total_c"),     "#1d4ed8", T("kpi_total_c_hint")),
+        (metrics['open_complaints'],    T("kpi_open_c"),      "#c2410c", T("kpi_open_c_hint")),
+        (metrics['total_incidents'],    T("kpi_total_i"),     "#374151", T("kpi_total_i_hint")),
+        (metrics['active_incidents'],   T("kpi_active_i"),    "#b91c1c", T("kpi_active_i_hint")),
+        (metrics['resolved_incidents'], T("kpi_resolved"),    "#15803d", T("kpi_resolved_hint")),
+        (metrics['recurrences'],        T("kpi_recurrences"), "#6d28d9", T("kpi_recurrences_hint")),
     ]
     for col, (val, label, color, hint) in zip(cols, kpis):
         with col:
             st.markdown(metric_tile(val, label, color, hint), unsafe_allow_html=True)
 
-    with st.expander("ℹ️ Quick Guide: Complaints vs. Incidents vs. Recurrences"):
-        st.markdown("""
-- **Complaint:** A single report submitted by a student or staff member (e.g., *"Wi-Fi down in Block B"*).
-- **Incident:** A group of related complaints pointing to the same underlying problem.
-- **Open vs. Resolved:** **Open** items still need attention; **Resolved** items have a recorded fix in Resolution Memory.
-- **Recurrence:** A previously resolved incident where similar complaints have returned, suggesting the earlier fix may not have addressed the root cause.
-        """)
+    with st.expander(T("guide_title")):
+        st.markdown(T("guide_body"))
 
     st.markdown("<br>", unsafe_allow_html=True)
 
     if metrics['total_complaints'] == 0:
-        st.markdown("""
+        st.markdown(f"""
         <div class="card" style="text-align:center;padding:2rem;">
           <div style="font-size:1.18rem;font-weight:700;color:#111827;margin-bottom:6px;">
-            Welcome to GrievanceIQ — No Complaints Recorded Yet
+            {esc(T('empty_live_title'))}
           </div>
           <div style="color:#4b5563;font-size:0.93rem;max-width:650px;margin:0 auto;">
-            Your live operational database starts empty on a fresh deployment (local <code>.db</code> files are excluded from Git).
-            You can submit a real complaint via <strong>📝 Submit Complaint</strong>, or click below to explore 30 sample campus complaints in isolated <strong>Demo Mode</strong>.
+            {T('empty_live_desc')}
           </div>
         </div>
         """, unsafe_allow_html=True)
         _, btn_center, _ = st.columns([1, 2, 1])
         with btn_center:
-            if st.button("🎬 Load 30 Sample Complaints (Enter Demo Mode)", key="dash_enter_demo", width="stretch"):
+            if st.button(T("btn_enter_demo_main"), key="dash_enter_demo", type="primary", width="stretch"):
                 st.session_state["demo_mode"] = True
                 db.DB_PATH = db.DEMO_DB_PATH
                 st.session_state["_initialized_db"] = None
-                with st.spinner("Loading 30 realistic campus complaints into isolated Demo Mode..."):
+                with st.spinner("Loading 30 sample complaints..."):
                     seed_demo_data()
                 st.session_state["candidate_clusters"] = []
                 st.rerun()
     else:
 
-        st.markdown("### What Issues Are Being Reported & How Urgent Are They?")
+        st.markdown(f"### {T('dash_sec1')}")
         # Charts row 1
         c1, c2 = st.columns(2)
 
         with c1:
-            st.markdown('<div class="section-header">Complaints by Category (All Time)</div>', unsafe_allow_html=True)
-            st.caption("Measures total number of complaints submitted in each campus category.")
+            st.markdown(f'<div class="section-header">{esc(T("chart_cat_hdr"))}</div>', unsafe_allow_html=True)
+            st.caption(T("chart_cat_cap"))
             if metrics['by_category']:
                 df_cat = pd.DataFrame(metrics['by_category'])
-                fig = px.bar(df_cat, x='cnt', y='category', orientation='h',
+                df_cat['category_lbl'] = df_cat['category'].apply(lambda x: tr_category(x, lang))
+                fig = px.bar(df_cat, x='cnt', y='category_lbl', orientation='h',
                              color='cnt', color_continuous_scale='Blues',
-                             labels={'cnt': 'Complaints', 'category': 'Category'})
+                             labels={'cnt': T('chart_loc_y'), 'category_lbl': ''})
                 fig.update_layout(
                     paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
                     font_color='#111827', showlegend=False, coloraxis_showscale=False,
                     margin=dict(l=0, r=0, t=10, b=0), height=280,
-                    xaxis=dict(title='Number of complaints', gridcolor='#e5e7eb'),
+                    xaxis=dict(title=T('chart_cat_x'), gridcolor='#e5e7eb'),
                     yaxis=dict(title='', gridcolor='#e5e7eb')
                 )
                 st.plotly_chart(fig, width="stretch")
-            else:
-                st.info("No category data yet.")
 
         with c2:
-            st.markdown('<div class="section-header">Severity Distribution (% of Total)</div>', unsafe_allow_html=True)
-            st.caption("Share of all recorded complaints by urgency level (Low, Medium, High, Critical).")
+            st.markdown(f'<div class="section-header">{esc(T("chart_sev_hdr"))}</div>', unsafe_allow_html=True)
+            st.caption(T("chart_sev_cap"))
             if metrics['by_severity']:
                 df_sev = pd.DataFrame(metrics['by_severity'])
                 colors = [SEV_COLOR.get(s, '#6b7280') for s in df_sev['severity']]
-                labels_with_ico = [f"{SEV_ICON.get(s, '')} {s}" for s in df_sev['severity']]
+                labels_with_ico = [f"{SEV_ICON.get(s, '')} {tr_severity(s, lang)}" for s in df_sev['severity']]
                 fig2 = go.Figure(go.Pie(
                     labels=labels_with_ico, values=df_sev['cnt'],
                     hole=0.55, marker_colors=colors,
@@ -841,35 +836,31 @@ elif page == "Dashboard":
                     legend=dict(font=dict(color='#111827'), bgcolor='rgba(0,0,0,0)')
                 )
                 st.plotly_chart(fig2, width="stretch")
-            else:
-                st.info("No severity data yet.")
 
-        st.markdown("### Where Are Issues Concentrated & Recent Volume Trend?")
+        st.markdown(f"### {T('dash_sec2')}")
         # Charts row 2
         c3, c4 = st.columns(2)
 
         with c3:
-            st.markdown('<div class="section-header">Top Affected Locations (Top 8)</div>', unsafe_allow_html=True)
-            st.caption("Locations with the highest total complaint count across all recorded dates.")
+            st.markdown(f'<div class="section-header">{esc(T("chart_loc_hdr"))}</div>', unsafe_allow_html=True)
+            st.caption(T("chart_loc_cap"))
             if metrics['by_location']:
                 df_loc = pd.DataFrame(metrics['by_location'])
                 fig3 = px.bar(df_loc, x='location', y='cnt',
                               color='cnt', color_continuous_scale='Oranges',
-                              labels={'cnt': 'Complaints', 'location': 'Location'})
+                              labels={'cnt': T('chart_loc_y'), 'location': ''})
                 fig3.update_layout(
                     paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
                     font_color='#111827', showlegend=False, coloraxis_showscale=False,
                     margin=dict(l=0, r=0, t=10, b=0), height=260,
                     xaxis=dict(title='', gridcolor='#e5e7eb', tickangle=-30),
-                    yaxis=dict(title='Complaints', gridcolor='#e5e7eb')
+                    yaxis=dict(title=T('chart_loc_y'), gridcolor='#e5e7eb')
                 )
                 st.plotly_chart(fig3, width="stretch")
-            else:
-                st.info("No location data yet.")
 
         with c4:
-            st.markdown('<div class="section-header">Daily Complaint Volume (Last 14 Days)</div>', unsafe_allow_html=True)
-            st.caption("Number of complaints submitted per day over the past 14 days.")
+            st.markdown(f'<div class="section-header">{esc(T("chart_trend_hdr"))}</div>', unsafe_allow_html=True)
+            st.caption(T("chart_trend_cap"))
             if metrics['trend']:
                 df_trend = pd.DataFrame(metrics['trend'])
                 fig4 = go.Figure(go.Scatter(
@@ -883,22 +874,17 @@ elif page == "Dashboard":
                     paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
                     font_color='#111827', showlegend=False,
                     margin=dict(l=0, r=0, t=10, b=0), height=260,
-                    xaxis=dict(title='Date', gridcolor='#e5e7eb'),
-                    yaxis=dict(title='Complaints / day', gridcolor='#e5e7eb')
+                    xaxis=dict(title=T('chart_trend_x'), gridcolor='#e5e7eb'),
+                    yaxis=dict(title=T('chart_trend_y'), gridcolor='#e5e7eb')
                 )
                 st.plotly_chart(fig4, width="stretch")
-            else:
-                st.info("No complaints recorded in the last 14 days.")
 
         # Recurrence callout
         if metrics['recurrences'] > 0:
             st.markdown(f"""
             <div class="recurrence-warning">
-              <h4>🔁 Recurrence Signal — {metrics['recurrences']} Active Recurrence(s) Detected</h4>
-              <p style="color:#1f2937;margin:0;font-size:0.9rem;">
-                Previously resolved incidents have new matching complaints. Earlier fixes may have addressed symptoms rather than the underlying cause.
-                Open <strong>🔁 Recurrence Tracker</strong> in the sidebar to review prior resolutions and follow-up hypotheses.
-              </p>
+              <h4>{esc(T('rec_callout_hdr', n=metrics['recurrences']))}</h4>
+              <p style="color:#1f2937;margin:0;font-size:0.9rem;">{T('rec_callout_body')}</p>
             </div>
             """, unsafe_allow_html=True)
 
@@ -907,64 +893,86 @@ elif page == "Dashboard":
 # PAGE: SUBMIT COMPLAINT
 # ══════════════════════════════════════════════════════════════════════════════
 elif page == "Submit Complaint":
-    page_header(
-        "📝 Submit a New Complaint",
-        "Report a campus issue. GrievanceIQ checks for duplicates, classifies the issue, and scans active clusters and past resolutions for possible recurrences."
-    )
+    page_header(T("sub_title"), T("sub_sub"))
+    st.session_state.setdefault("intake_title_val", "")
+    st.session_state.setdefault("intake_desc_val", "")
+    st.session_state.setdefault("intake_loc_val", LOCATIONS[0])
+    st.session_state.setdefault("intake_cloc_val", "")
+    st.session_state.setdefault("intake_cat_val", "__AUTO__")
+    st.session_state.setdefault("intake_sev_val", SEVERITIES[1])
 
-    with st.form("complaint_form", clear_on_submit=True):
-        st.markdown('<div class="card">', unsafe_allow_html=True)
-        st.markdown("**1. Issue Details** *(Required)*")
+    with st.container(border=True):
+        st.markdown(T("sub_sec1"))
         title = st.text_input(
-            "Complaint Title *",
-            placeholder="e.g., Wi-Fi disconnecting in Block B classrooms",
-            help="Short summary (at least 5 characters)."
+            T("sub_lbl_title"),
+            value=st.session_state["intake_title_val"],
+            placeholder=T("sub_ph_title"),
+            help=T("sub_help_title"),
+            key=f"intake_title_{lang}",
         )
         description = st.text_area(
-            "Detailed Description *",
+            T("sub_lbl_desc"),
+            value=st.session_state["intake_desc_val"],
             height=130,
-            placeholder="Describe what is happening, when it started, who is affected, and whether it has happened before.",
-            help="Provide enough detail (at least 20 characters) for accurate clustering and AI summary."
+            placeholder=T("sub_ph_desc"),
+            help=T("sub_help_desc"),
+            key=f"intake_desc_{lang}",
         )
 
         st.markdown("---")
-        st.markdown("**2. Location, Category & Severity**")
+        st.markdown(f"**{T('sub_sec2')}**")
         col1, col2 = st.columns(2)
         with col1:
-            location = st.selectbox("Location / Block *", LOCATIONS)
+            loc_idx = LOCATIONS.index(st.session_state["intake_loc_val"]) if st.session_state["intake_loc_val"] in LOCATIONS else 0
+            location = st.selectbox(T("sub_lbl_loc"), LOCATIONS, index=loc_idx, key=f"intake_loc_{lang}")
             custom_location = st.text_input(
-                "Specific Room or Custom Location (Optional)",
-                placeholder="e.g., Lab 304, Block B Room 202",
-                help="If entered, this overrides the dropdown selection above."
+                T("sub_lbl_cloc"),
+                value=st.session_state["intake_cloc_val"],
+                placeholder=T("sub_ph_cloc"),
+                help=T("sub_help_cloc"),
+                key=f"intake_cloc_{lang}",
             )
         with col2:
+            cat_opts = ["__AUTO__"] + CATEGORIES
+            cat_idx = cat_opts.index(st.session_state["intake_cat_val"]) if st.session_state["intake_cat_val"] in cat_opts else 0
             category_choice = st.selectbox(
-                "Category (or let AI auto-detect)",
-                ["Auto-detect (Let AI decide)"] + CATEGORIES,
-                help="Choose a category manually or leave on Auto-detect."
+                T("sub_lbl_cat"),
+                cat_opts,
+                index=cat_idx,
+                format_func=lambda x, _l=lang: t("sub_auto_cat", _l) if x == "__AUTO__" else tr_category(x, _l),
+                help=T("sub_help_cat"),
+                key=f"intake_cat_{lang}",
             )
+            sev_idx = SEVERITIES.index(st.session_state["intake_sev_val"]) if st.session_state["intake_sev_val"] in SEVERITIES else 1
             severity = st.selectbox(
-                "Severity *",
+                T("sub_lbl_sev"),
                 SEVERITIES,
-                index=1,
-                help="Low: minor inconvenience · Medium: partial disruption · High: major disruption · Critical: safety hazard or full outage"
+                index=sev_idx,
+                format_func=lambda x, _l=lang: tr_severity(x, _l),
+                help=T("sub_help_sev"),
+                key=f"intake_sev_{lang}",
             )
 
-        st.markdown('</div>', unsafe_allow_html=True)
+    submitted = st.button(T("sub_btn"), key="submit_complaint_btn", width="stretch", type="primary")
 
-        submitted = st.form_submit_button("🚀 Submit Complaint", width="stretch")
+    st.session_state["intake_title_val"] = title
+    st.session_state["intake_desc_val"] = description
+    st.session_state["intake_loc_val"] = location
+    st.session_state["intake_cloc_val"] = custom_location
+    st.session_state["intake_cat_val"] = category_choice
+    st.session_state["intake_sev_val"] = severity
 
     if submitted:
         # Validation
         errors = []
         if not title.strip():
-            errors.append("Title is required.")
+            errors.append(T("err_title_req"))
         if len(title.strip()) < 5:
-            errors.append("Title must be at least 5 characters.")
+            errors.append(T("err_title_len"))
         if not description.strip():
-            errors.append("Description is required.")
+            errors.append(T("err_desc_req"))
         if len(description.strip()) < 20:
-            errors.append("Description must be at least 20 characters.")
+            errors.append(T("err_desc_len"))
 
         final_location = custom_location.strip() if custom_location.strip() else location
 
@@ -977,13 +985,10 @@ elif page == "Submit Complaint":
             dup = db.find_duplicate_complaint(title.strip(), description.strip(), final_location)
             if dup:
                 dup_code = dup.get("complaint_code") or f"GRV-{dup['id']:04d}"
-                st.warning(
-                    f"⚠️ Duplicate submission prevented: An active complaint (**{dup_code}**: "
-                    f"*{dup['title']}* at **{dup['location']}**) with the same details is already open."
-                )
+                st.warning(T("dup_warn", code=dup_code, title=dup['title'], loc=dup['location']))
             else:
-                with st.spinner("Analyzing complaint with AI engine and checking Resolution Memory..."):
-                    user_cat = None if category_choice == "Auto-detect (Let AI decide)" else category_choice
+                with st.spinner(T("sub_spinner")):
+                    user_cat = None if category_choice == "__AUTO__" else category_choice
                     draft_cat = user_cat or sim.classify_category(title.strip(), description.strip())[0]
                     draft_complaint = {
                         "id": -1,
@@ -1027,7 +1032,12 @@ elif page == "Submit Complaint":
                     new_complaint = db.get_complaint(cid)
 
                 code = new_complaint.get("complaint_code") or f"GRV-{cid:04d}"
-                st.success(f"✅ Complaint **{code}** submitted successfully.")
+                st.session_state["intake_title_val"] = ""
+                st.session_state["intake_desc_val"] = ""
+                st.session_state["intake_cloc_val"] = ""
+                st.session_state["intake_cat_val"] = "__AUTO__"
+                st.session_state["intake_sev_val"] = SEVERITIES[1]
+                st.success(T("sub_success", code=code))
                 render_ai_analysis_card(ai_result)
 
             # Recurrence warning (Resolution Memory)
@@ -1046,76 +1056,73 @@ elif page == "Submit Complaint":
                     match_reason=recurrence_match['explanation']
                 )
 
-                cat_txt = "✅ Category matches" if recurrence_match['category_match'] else "⚠ Different category"
+                cat_txt = T("rec_cat_match") if recurrence_match['category_match'] else T("rec_cat_diff")
                 loc_map = {
-                    "exact": f"✅ Exact location match ({incident['location']})",
-                    "partial": f"🟡 Nearby/building match ({incident['location']})",
-                    "none": "⚠ Different location"
+                    "exact": T("rec_loc_exact", loc=incident['location']),
+                    "partial": T("rec_loc_partial", loc=incident['location']),
+                    "none": T("rec_loc_none"),
                 }
                 loc_txt = loc_map.get(recurrence_match['location_match'], "")
-                kw_txt = ", ".join(recurrence_match['shared_keywords']) if recurrence_match['shared_keywords'] else "semantic/context overlap"
+                kw_txt = ", ".join(recurrence_match['shared_keywords']) if recurrence_match['shared_keywords'] else T("rec_kw_fallback")
 
                 st.markdown(f"""
                 <div class="recurrence-warning">
-                  <h4>⚠ Possible recurrence detected — {int(score*100)}% Match</h4>
-                  <p style="color:#1f2937;margin:6px 0 0 0;font-size:0.95rem;line-height:1.5;">
-                    <strong>⚠ Possible recurrence detected. Similar complaints have appeared after the previous resolution.
-                    The original incident may require further investigation.</strong><br>
-                    Matched <strong>Incident #{incident['id']}: {esc(incident['title'])}</strong>, previously resolved by:
-                    <em>"{esc(prev_action)}"</em>.
+                  <h4>{esc(T('rec_alert_hdr', pct=int(score*100)))}</h4>
+                  <p style="color:#1f2937;margin:6px 0 0 0;font-size:0.95rem;line-height:1.6;">
+                    {T('rec_alert_body', iid=incident['id'], ititle=esc(incident['title']), prev=esc(prev_action))}
                   </p>
                 </div>
                 """, unsafe_allow_html=True)
 
                 st.markdown(f"""
                 <div class="alert-info">
-                  <strong>🔎 Why the system flagged this as a possible recurrence:</strong><br>
-                  • {cat_txt} &nbsp;|&nbsp; {esc(loc_txt)}<br>
-                  • <strong>Similarity Score:</strong> {int(score*100)}% &nbsp;|&nbsp; <strong>Shared terms:</strong> <code>{esc(kw_txt)}</code>
+                  <strong>{esc(T('rec_why_hdr'))}</strong><br>
+                  • {esc(cat_txt)} &nbsp;|&nbsp; {esc(loc_txt)}<br>
+                  • <strong>{'समानता स्कोर:' if lang == 'hi' else 'Similarity Score:'}</strong> {int(score*100)}% &nbsp;|&nbsp; <strong>{'साझा शब्द:' if lang == 'hi' else 'Shared terms:'}</strong> <code>{esc(kw_txt)}</code>
                 </div>
                 """, unsafe_allow_html=True)
 
                 if history:
-                    st.markdown("**🗂 Previous Resolution Record:**")
+                    st.markdown(f"**{T('rec_prev_hdr')}**")
                     for h in history:
-                        fix_notes_html = f"<div style='color:#4b5563;font-size:0.84rem;margin-top:6px;'><strong>Notes on what was fixed:</strong> {esc(h['fix_notes'])}</div>" if h.get('fix_notes') else ""
+                        fix_notes_html = f"<div style='color:#4b5563;font-size:0.84rem;margin-top:6px;'><strong>{esc(T('rec_fix_notes'))}</strong> {esc(h['fix_notes'])}</div>" if h.get('fix_notes') else ""
                         st.markdown(f"""
                         <div class="card">
                           <div style="font-size:0.8rem;color:#4b5563">
-                            <strong>Handled by:</strong> {esc(h['resolved_by'])} &nbsp;·&nbsp; <strong>Resolution Date:</strong> {esc(h['resolved_at'][:10])}
+                            <strong>{esc(T('rec_handled_by'))}</strong> {esc(h['resolved_by'])} &nbsp;·&nbsp; <strong>{esc(T('rec_res_date'))}</strong> {esc(h['resolved_at'][:10])}
                           </div>
-                          <div style="margin-top:6px;color:#111827"><strong>Action taken:</strong> {esc(h['action_taken'])}</div>
+                          <div style="margin-top:6px;color:#111827"><strong>{esc(T('rec_action_lbl'))}</strong> {esc(h['action_taken'])}</div>
                           {fix_notes_html}
                         </div>
                         """, unsafe_allow_html=True)
 
-                st.markdown("**🗓 Incident & Resolution Timeline:**")
+                st.markdown(f"**{T('rec_tl_hdr')}**")
                 render_incident_timeline(incident['id'])
 
                 # Follow-up investigation hypotheses
                 followups = sim.suggest_followup_investigations(category, prev_action)
-                st.markdown("**🧭 Suggested Follow-Up Investigation (Hypotheses — Not Confirmed Causes):**")
+                st.markdown(f"**{T('rec_next_hdr')}**")
                 st.markdown(f"""
                 <div class="alert-warn" style="font-size:0.88rem;">
-                  Since the previous resolution did not prevent recurrence, consider investigating these underlying possibilities next:
+                  {esc(T('rec_next_intro'))}
                   <ul style="margin:6px 0 0 18px;">
-                    {''.join(f'<li>{item}</li>' for item in followups)}
+                    {''.join(f'<li>{esc(item)}</li>' for item in followups)}
                   </ul>
                 </div>
                 """, unsafe_allow_html=True)
 
             if related:
-                st.markdown(f"**🔗 Related Complaints in System ({len(related)}):**")
+                st.markdown(f"**{T('rel_hdr', n=len(related))}**")
                 for r in related[:3]:
                     c = r['complaint']
                     st.markdown(f"""
                     <div class="card card-{c['severity'].lower()}">
                       <div style="display:flex;justify-content:space-between;align-items:center;">
-                        <span style="font-weight:600">#{c['id']}: {c['title']}</span>
+                        <span style="font-weight:600">#{c['id']}: {esc(c['title'])}</span>
                         {severity_badge(c['severity'])}
                       </div>
                       <div style="color:#4b5563;font-size:0.82rem;margin-top:4px;">
-                        📍 {esc(c['location'])} · Match: <strong style="color:#1d4ed8">{int(r['score']*100)}%</strong> · {esc(r['reason'])}
+                        📍 {esc(c['location'])} · {esc(T('rel_match'))}: <strong style="color:#1d4ed8">{int(r['score']*100)}%</strong> · {esc(r['reason'])}
                       </div>
                     </div>
                     """, unsafe_allow_html=True)
@@ -1136,45 +1143,63 @@ elif page == "Submit Complaint":
                         cnt = top_cl['complaint_count']
                         st.markdown(f"""
                         <div class="alert-info">
-                          🔗 <strong>Possible related incident detected.</strong> This complaint may be connected to
-                          <strong>{cnt} existing complaint(s)</strong> in
-                          <strong>Incident #{inc_id}: {top_cl['incident']['title']}</strong>
-                          (semantic similarity: <strong>{int(top_cl['score']*100)}%</strong> — {top_cl['reason']}).
+                          {T('rel_cluster_msg', cnt=cnt, iid=inc_id, ititle=esc(top_cl['incident']['title']), pct=int(top_cl['score']*100), reason=esc(top_cl['reason']))}
                         </div>
                         """, unsafe_allow_html=True)
                         if top_cl['score'] >= 0.50:
                             db.link_complaint_to_incident(cid, inc_id, top_cl['score'], top_cl['reason'])
-                            st.caption(f"📎 Automatically linked to Incident #{inc_id} (above 50% confidence threshold).")
+                            st.caption(T("rel_auto_linked", inc_id=inc_id))
                 elif related:
                     top = related[0]
                     if top['complaint'].get('incident_id') and top['score'] >= 0.5:
                         inc_id = top['complaint']['incident_id']
                         db.link_complaint_to_incident(cid, inc_id, top['score'], top['reason'])
-                        st.markdown(f'<div class="alert-info">📎 Automatically linked to <strong>Incident #{inc_id}</strong> (similarity {int(top["score"]*100)}%)</div>', unsafe_allow_html=True)
+                        st.markdown(f'<div class="alert-info">{T("rel_linked_sim", inc_id=inc_id, pct=int(top["score"]*100))}</div>', unsafe_allow_html=True)
             elif not recurrence_match and not dup:
-                st.markdown('<div class="alert-info">ℹ No closely related complaints or past resolved incidents found. This may be a new isolated issue.</div>', unsafe_allow_html=True)
+                st.markdown(f'<div class="alert-info">{esc(T("no_rel_msg"))}</div>', unsafe_allow_html=True)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE: ALL COMPLAINTS
 # ══════════════════════════════════════════════════════════════════════════════
 elif page == "All Complaints":
-    page_header(
-        "📋 All Complaints",
-        "Search, filter, and inspect individual complaints. Severity reflects urgency; Status tracks resolution progress."
-    )
+    page_header(T("all_title"), T("all_sub"))
 
     # Filters
+    st.session_state.setdefault("all_search_val", "")
+    st.session_state.setdefault("all_status_val", "All")
+    st.session_state.setdefault("all_cat_val", "All")
     fc1, fc2, fc3 = st.columns([3, 2, 2])
     with fc1:
         search = st.text_input(
-            "🔍 Search Complaints",
-            placeholder="Search by title, description, location, ID (GRV-0001), or department…"
+            T("all_search"),
+            value=st.session_state["all_search_val"],
+            placeholder=T("all_search_ph"),
+            key=f"all_search_{lang}",
         )
     with fc2:
-        status_filter = st.selectbox("Filter by Status", ["All", "Open", "In Progress", "Resolved", "Closed"])
+        st_opts = ["All", "Open", "In Progress", "Resolved", "Closed"]
+        st_idx = st_opts.index(st.session_state["all_status_val"]) if st.session_state["all_status_val"] in st_opts else 0
+        status_filter = st.selectbox(
+            T("all_filter_status"),
+            st_opts,
+            index=st_idx,
+            format_func=lambda x, _l=lang: tr_status(x, _l),
+            key=f"all_status_{lang}",
+        )
     with fc3:
-        cat_filter = st.selectbox("Filter by Category", ["All"] + CATEGORIES)
+        c_opts = ["All"] + CATEGORIES
+        c_idx = c_opts.index(st.session_state["all_cat_val"]) if st.session_state["all_cat_val"] in c_opts else 0
+        cat_filter = st.selectbox(
+            T("all_filter_cat"),
+            c_opts,
+            index=c_idx,
+            format_func=lambda x, _l=lang: tr_category(x, _l),
+            key=f"all_cat_{lang}",
+        )
+    st.session_state["all_search_val"] = search
+    st.session_state["all_status_val"] = status_filter
+    st.session_state["all_cat_val"] = cat_filter
 
     complaints = db.get_all_complaints(
         status_filter=status_filter,
@@ -1182,49 +1207,52 @@ elif page == "All Complaints":
         search_query=search if search else None
     )
 
-    st.markdown(f"<div style='color:#374151;font-size:0.88rem;margin-bottom:0.9rem'>Showing <strong>{len(complaints)}</strong> complaint(s)</div>", unsafe_allow_html=True)
+    st.markdown(f"<div style='color:#374151;font-size:0.88rem;margin-bottom:0.9rem'>{T('all_showing', n=len(complaints))}</div>", unsafe_allow_html=True)
 
     if not complaints:
-        st.info("No complaints match your current search or filters. Clear the filters or load Demo Mode from the sidebar.")
+        st.info(T("all_empty"))
     else:
         for c in complaints:
             code = c.get('complaint_code') or f"GRV-{c['id']:04d}"
             dept = c.get('assigned_department') or sim.map_department(c['category'])
-            cluster_txt = f"Incident #{c['incident_id']}: {c['incident_title']}" if c.get('incident_id') else "Not yet assigned to a cluster"
+            cluster_txt = T("all_cluster_fmt", id=c['incident_id'], title=c['incident_title']) if c.get('incident_id') else T("all_unassigned")
             sev_ico = SEV_ICON.get(c['severity'], "•")
             st_ico = STATUS_ICON.get(c['status'], "•")
-            with st.expander(f"{code} — {c['title']}  |  {c['location']}  |  Severity: {sev_ico} {c['severity']}  |  Status: {st_ico} {c['status']}"):
+            sev_disp = tr_severity(c['severity'], lang)
+            st_disp = tr_status(c['status'], lang)
+            with st.expander(f"{code} — {c['title']}  |  {c['location']}  |  {T('all_sev_lbl')}: {sev_ico} {sev_disp}  |  {T('all_st_lbl')}: {st_ico} {st_disp}"):
                 col_a, col_b = st.columns([3, 1])
                 with col_a:
                     if c.get('ai_summary'):
-                        st.markdown(f"**AI Summary:** {c['ai_summary']}")
-                    st.markdown(f"**Description:** {c['description']}")
-                    st.markdown(f"📍 **Location:** {c['location']}  |  🏷 **Category:** {c['category']}  |  🏢 **Department:** {dept}")
-                    st.markdown(f"🔗 **Grouped Incident Cluster:** {cluster_txt}")
+                        st.markdown(f"**{T('all_ai_sum')}** {c['ai_summary']}")
+                    st.markdown(f"**{T('all_desc')}** {c['description']}")
+                    st.markdown(f"📍 **{T('all_loc')}** {c['location']}  |  🏷 **{T('all_cat_lbl')}** {tr_category(c['category'], lang)}  |  🏢 **{T('all_dept')}** {dept}")
+                    st.markdown(f"🔗 **{T('all_cluster')}** {cluster_txt}")
                 with col_b:
                     st.markdown(
-                        f"<div style='margin-bottom:6px;'><strong>Severity:</strong> {severity_badge(c['severity'])}<br>"
-                        f"<strong>Status:</strong> {status_badge(c['status'])}</div>",
+                        f"<div style='margin-bottom:6px;'><strong>{esc(T('all_sev_lbl'))}:</strong> {severity_badge(c['severity'])}<br>"
+                        f"<strong>{esc(T('all_st_lbl'))}:</strong> {status_badge(c['status'])}</div>",
                         unsafe_allow_html=True
                     )
-                    st.caption(f"Complaint ID: {code} · Submitted: {c['created_at'][:10]}")
+                    st.caption(T("all_meta", code=code, date=c['created_at'][:10]))
 
                     new_status = st.selectbox(
-                        "Update Status",
+                        T("all_upd_status"),
                         ["Open", "In Progress", "Resolved", "Closed"],
                         index=["Open", "In Progress", "Resolved", "Closed"].index(c['status']),
+                        format_func=lambda x: tr_status(x, lang),
                         key=f"status_{c['id']}"
                     )
                     new_dept = st.text_input(
-                        "Assigned Department",
+                        T("all_upd_dept"),
                         value=dept,
                         key=f"dept_{c['id']}"
                     )
-                    if st.button("Save", key=f"save_{c['id']}"):
+                    if st.button(T("all_save"), key=f"save_{c['id']}"):
                         db.update_complaint_status(c['id'], new_status)
                         if new_dept.strip() and new_dept.strip() != dept:
                             db.update_complaint_department(c['id'], new_dept.strip())
-                        st.success("Updated!")
+                        st.success(T("all_saved"))
                         st.rerun()
 
 
@@ -1232,81 +1260,94 @@ elif page == "All Complaints":
 # PAGE: INCIDENTS & CLUSTERS
 # ══════════════════════════════════════════════════════════════════════════════
 elif page == "Incidents":
-    page_header(
-        "⚡ Incident Clusters & Resolution",
-        "Review related complaints grouped into common incidents, confirm clusters, investigate root causes, and record resolutions."
-    )
-    st.caption("Status guide: 🔵 Active (new) · 🔎 Investigating (in review) · ✅ Resolved (fix recorded) · 🔁 Recurrence (similar issue returned) · 🔓 Reopened (under re-investigation)")
+    page_header(T("inc_title"), T("inc_sub"))
+    st.caption(T("inc_guide"))
 
     # Configurable similarity threshold + unlinked cluster scanner
     ctrl_col1, ctrl_col2 = st.columns([2, 1])
     with ctrl_col1:
         threshold = st.slider(
-            "Semantic Similarity Threshold (higher = stricter clustering)",
+            T("inc_slider"),
             min_value=0.20,
             max_value=0.85,
             value=float(st.session_state["similarity_threshold"]),
             step=0.05,
+            key="inc_threshold",
         )
         st.session_state["similarity_threshold"] = threshold
     with ctrl_col2:
         unlinked = db.get_unlinked_complaints()
         st.markdown("<div style='height:24px'></div>", unsafe_allow_html=True)
-        scan_clicked = st.button(f"🔍 Scan Unlinked ({len(unlinked)}) for Clusters", width="stretch")
+        scan_clicked = st.button(T("inc_scan", n=len(unlinked)), width="stretch")
 
     if scan_clicked:
         candidates = cl.cluster_unlinked_complaints(unlinked, threshold=threshold)
         st.session_state["candidate_clusters"] = candidates
         if not candidates:
-            st.info("No new related complaint clusters found above the current similarity threshold.")
+            st.info(T("inc_no_cand"))
 
     if st.session_state.get("candidate_clusters"):
-        st.markdown("### 🧩 Candidate Clusters Detected (Ready for Admin Review)")
+        st.markdown(f"### {T('inc_cand_hdr')}")
         for idx, cand in enumerate(st.session_state["candidate_clusters"]):
-            with st.expander(f"Candidate: {cand['suggested_title']} ({len(cand['complaints'])} complaints · {int(cand['avg_similarity']*100)}% avg match)", expanded=True):
-                st.caption(f"Match signal: {cand['reason']}")
+            cand_lbl = (
+                f"संभावित समूह: {cand['suggested_title']} ({len(cand['complaints'])} शिकायतें · {int(cand['avg_similarity']*100)}% औसत मिलान)"
+                if lang == "hi"
+                else f"Candidate: {cand['suggested_title']} ({len(cand['complaints'])} complaints · {int(cand['avg_similarity']*100)}% avg match)"
+            )
+            with st.expander(cand_lbl, expanded=True):
+                st.caption(f"{'मिलान संकेत:' if lang == 'hi' else 'Match signal:'} {cand['reason']}")
                 for uc in cand["complaints"]:
-                    st.markdown(f"- **#{uc['id']}** [{uc['severity']}] {uc['title']} — *{uc['location']}*")
-                if st.button("➕ Create & Confirm Incident Cluster", key=f"create_cand_{idx}"):
+                    st.markdown(f"- **#{uc['id']}** [{tr_severity(uc['severity'], lang)}] {uc['title']} — *{uc['location']}*")
+                if st.button(T("inc_create_cand"), key=f"create_cand_{idx}"):
                     new_iid = db.create_incident(cand["suggested_title"], cand["category"], cand["location"])
                     db.confirm_incident_cluster(new_iid)
                     for uc in cand["complaints"]:
                         db.link_complaint_to_incident(uc["id"], new_iid, cand["avg_similarity"], cand["reason"])
                     st.session_state["candidate_clusters"] = []
-                    st.success(f"Created & confirmed Incident #{new_iid}!")
+                    st.success(f"घटना #{new_iid} बनाई और पुष्ट की गई!" if lang == "hi" else f"Created & confirmed Incident #{new_iid}!")
                     st.rerun()
 
     incidents = db.get_all_incidents()
 
     if not incidents:
-        st.info("No incidents yet. Submit complaints or load the demo dataset — the system will auto-detect clusters.")
+        st.info("अभी कोई घटना समूह नहीं है। शिकायत दर्ज करें या साइडबार से डेमो डेटासेट लोड करें।" if lang == "hi" else "No incidents yet. Submit complaints or load the demo dataset — the system will auto-detect clusters.")
     else:
         # Cluster Dashboard Summary Table
-        st.markdown('<div class="section-header">Cluster Dashboard Overview</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="section-header">{esc(T("inc_overview"))}</div>', unsafe_allow_html=True)
         table_rows = []
         for inc in incidents:
-            rec_txt = f"🔁 Yes ({inc.get('recurrence_count', 1)}x)" if inc['status'] == 'Recurrence' or inc.get('recurrence_count', 0) > 0 else "No"
-            conf_txt = "✅ Confirmed" if inc.get("confirmed") else "🕒 Pending Review"
+            rec_txt = (
+                f"🔁 {'हाँ' if lang == 'hi' else 'Yes'} ({inc.get('recurrence_count', 1)}x)"
+                if inc['status'] == 'Recurrence' or inc.get('recurrence_count', 0) > 0
+                else ("नहीं" if lang == "hi" else "No")
+            )
+            conf_txt = (
+                ("✅ पुष्ट" if lang == "hi" else "✅ Confirmed")
+                if inc.get("confirmed")
+                else ("🕒 समीक्षा लंबित" if lang == "hi" else "🕒 Pending Review")
+            )
             first_dt = (inc.get("first_reported") or inc.get("created_at") or "")[:10]
             last_dt = (inc.get("last_reported") or inc.get("updated_at") or "")[:10]
             table_rows.append({
-                "Incident": f"#{inc['id']} {inc['title']}",
-                "Category": inc["category"],
-                "Location": inc["location"],
-                "Complaints": inc["complaint_count"],
-                "First Reported": first_dt,
-                "Last Reported": last_dt,
-                "Status": inc["status"],
-                "Recurrence": rec_txt,
-                "Admin Review": conf_txt,
+                "घटना" if lang == "hi" else "Incident": f"#{inc['id']} {inc['title']}",
+                "श्रेणी" if lang == "hi" else "Category": tr_category(inc["category"], lang),
+                "स्थान" if lang == "hi" else "Location": inc["location"],
+                "शिकायतें" if lang == "hi" else "Complaints": inc["complaint_count"],
+                "प्रथम रिपोर्ट" if lang == "hi" else "First Reported": first_dt,
+                "अंतिम रिपोर्ट" if lang == "hi" else "Last Reported": last_dt,
+                "स्थिति" if lang == "hi" else "Status": tr_status(inc["status"], lang),
+                "पुनरावृत्ति" if lang == "hi" else "Recurrence": rec_txt,
+                "प्रशासन समीक्षा" if lang == "hi" else "Admin Review": conf_txt,
             })
         st.dataframe(pd.DataFrame(table_rows), width="stretch", hide_index=True)
 
         # Status filter
         view_status = st.radio(
-            "Filter",
+            T("inc_filter"),
             ["All", "Active", "Investigating", "Resolved", "Recurrence", "Reopened"],
-            horizontal=True
+            format_func=lambda x: tr_status(x, lang),
+            horizontal=True,
+            key="inc_status_filter",
         )
         if view_status != "All":
             incidents = [i for i in incidents if i['status'] == view_status]
@@ -1322,11 +1363,17 @@ elif page == "Incidents":
                 "Recurrence": "🔁",
                 "Reopened": "🔓",
             }.get(incident['status'], "⚫")
-            conf_badge = '<span class="badge badge-resolved">✅ Confirmed Cluster</span>' if incident.get('confirmed') else '<span class="badge badge-medium">🕒 Pending Confirmation</span>'
+            conf_badge = (
+                f'<span class="badge badge-resolved">{"✅ पुष्ट समूह" if lang == "hi" else "✅ Confirmed Cluster"}</span>'
+                if incident.get('confirmed')
+                else f'<span class="badge badge-medium">{"🕒 पुष्टि लंबित" if lang == "hi" else "🕒 Pending Confirmation"}</span>'
+            )
             first_dt = (incident.get("first_reported") or incident.get("created_at") or "")[:10]
             last_dt = (incident.get("last_reported") or incident.get("updated_at") or "")[:10]
 
-            with st.expander(f"{status_ico} Incident #{incident['id']}: {incident['title']}  |  {incident['complaint_count']} complaint(s)  |  {incident['status']}"):
+            inc_word = "घटना" if lang == "hi" else "Incident"
+            cnt_word = "शिकायत(ें)" if lang == "hi" else "complaint(s)"
+            with st.expander(f"{status_ico} {inc_word} #{incident['id']}: {incident['title']}  |  {incident['complaint_count']} {cnt_word}  |  {tr_status(incident['status'], lang)}"):
                 top_col, conf_col = st.columns([3, 1])
                 with top_col:
                     st.markdown(f"""
@@ -1334,132 +1381,148 @@ elif page == "Incidents":
                       {status_badge(incident['status'])}
                       {conf_badge}
                       {severity_badge("High") if incident['status'] == 'Recurrence' else ''}
-                      <span style="color:#4b5563;font-size:0.82rem">📍 {esc(incident['location'])}  ·  🏷 {esc(incident['category'])}  ·  🗓 {first_dt} → {last_dt}</span>
+                      <span style="color:#4b5563;font-size:0.82rem">📍 {esc(incident['location'])}  ·  🏷 {esc(tr_category(incident['category'], lang))}  ·  🗓 {first_dt} → {last_dt}</span>
                     </div>
                     """, unsafe_allow_html=True)
                 with conf_col:
                     if not incident.get("confirmed"):
-                        if st.button("✅ Confirm Cluster", key=f"confirm_cl_{incident['id']}", width="stretch"):
+                        if st.button(T("inc_confirm"), key=f"confirm_cl_{incident['id']}", width="stretch"):
                             db.confirm_incident_cluster(incident['id'])
-                            st.success("Cluster confirmed!")
+                            st.success("समूह की पुष्टि हो गई!" if lang == "hi" else "Cluster confirmed!")
                             st.rerun()
                     if incident['status'] in ('Active', 'Reopened'):
-                        if st.button("🔎 Mark Investigating", key=f"inv_cl_{incident['id']}", width="stretch"):
+                        if st.button(T("inc_investigate"), key=f"inv_cl_{incident['id']}", width="stretch"):
                             db.mark_incident_investigating(incident['id'])
-                            st.success("Marked as Investigating!")
+                            st.success("जाँचाधीन चिह्नित किया गया!" if lang == "hi" else "Marked as Investigating!")
                             st.rerun()
                     if incident['status'] in ('Resolved', 'Recurrence'):
-                        if st.button("🔓 Reopen Cluster", key=f"reopen_cl_{incident['id']}", width="stretch"):
+                        if st.button(T("inc_reopen"), key=f"reopen_cl_{incident['id']}", width="stretch"):
                             db.reopen_incident(incident['id'], reason="Reopened for further investigation")
-                            st.warning("Incident cluster reopened!")
+                            st.warning("घटना समूह पुनः खोला गया!" if lang == "hi" else "Incident cluster reopened!")
                             st.rerun()
 
                 # Recurrence banner
                 if incident['status'] == 'Recurrence':
                     st.markdown(f"""
                     <div class="recurrence-warning">
-                      <h4>🔁 This incident is a confirmed RECURRENCE</h4>
+                      <h4>{'🔁 यह घटना एक पुष्ट पुनरावृत्ति है' if lang == 'hi' else '🔁 This incident is a confirmed RECURRENCE'}</h4>
                       <p style="color:#1f2937;margin:4px 0 0 0;font-size:0.88rem;">
-                        New complaints matching a previously resolved incident have appeared.
-                        Recurrence count: <strong>{incident.get('recurrence_count', 1)}</strong>
+                        {'पहले सुलझाई गई घटना से मिलती-जुलती नई शिकायतें प्राप्त हुई हैं। पुनरावृत्ति संख्या:' if lang == 'hi' else 'New complaints matching a previously resolved incident have appeared. Recurrence count:'}
+                        <strong>{incident.get('recurrence_count', 1)}</strong>
                       </p>
                     </div>
                     """, unsafe_allow_html=True)
 
                 # Root cause
-                st.markdown("### 🧠 Root-Cause Analysis")
+                st.markdown(f"### {T('inc_rci_hdr')}")
                 hypotheses = sim.generate_root_cause_hypotheses(complaint_list)
 
                 if hypotheses:
                     st.markdown(f"""
                     <div class="alert-warn">
-                      ⚠️ <strong>Uncertainty Disclaimer:</strong> These are algorithmic hypotheses derived from complaint text patterns.
-                      They are NOT confirmed findings. Treat as starting points for investigation.
+                      {T('inc_uncert')}
                     </div>
                     """, unsafe_allow_html=True)
 
                     for i, h in enumerate(hypotheses):
                         rank = ["🥇", "🥈", "🥉"][i] if i < 3 else f"#{i+1}"
                         conf_color = CONF_COLOR.get(h['confidence_label'], '#94a3b8')
+                        conf_disp = tr_confidence(h['confidence_label'], lang)
                         st.markdown(f"""
                         <div class="card" style="margin-bottom:0.6rem;">
                           <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-                            <div style="font-weight:600;font-size:0.95rem;flex:1">{rank} {h['hypothesis']}</div>
+                            <div style="font-weight:600;font-size:0.95rem;flex:1">{rank} {esc(h['hypothesis'])}</div>
                             <span class="badge" style="background:{conf_color}20;color:{conf_color};border:1px solid {conf_color}50;white-space:nowrap;">
-                              {h['confidence_label']} Confidence
+                              {esc(conf_disp)} {'विश्वास' if lang == 'hi' else 'Confidence'}
                             </span>
                           </div>
                           {conf_bar_html(h['confidence'], h['confidence_label'])}
                           <div style="color:#4b5563;font-size:0.8rem;margin-top:4px;">
-                            Evidence: {h['evidence_count']} complaint(s) ·
-                            Keywords: <code style="color:#1d4ed8">{esc(', '.join(h['top_keywords']))}</code>
+                            {'प्रमाण:' if lang == 'hi' else 'Evidence:'} {h['evidence_count']} {cnt_word} ·
+                            {'मुख्य शब्द:' if lang == 'hi' else 'Keywords:'} <code style="color:#1d4ed8">{esc(', '.join(h['top_keywords']))}</code>
                           </div>
                         </div>
                         """, unsafe_allow_html=True)
 
                         if h['evidence_snippets']:
-                            with st.expander(f"Evidence snippets for hypothesis {i+1}"):
+                            ev_lbl = f"परिकल्पना {i+1} के लिए प्रमाण अंश" if lang == "hi" else f"Evidence snippets for hypothesis {i+1}"
+                            with st.expander(ev_lbl):
                                 for snip in h['evidence_snippets']:
-                                    st.markdown(f'<div class="alert-info" style="font-size:0.82rem">{snip}</div>', unsafe_allow_html=True)
+                                    st.markdown(f'<div class="alert-info" style="font-size:0.82rem">{esc(snip)}</div>', unsafe_allow_html=True)
                 else:
-                    st.info("Add complaints to this incident to generate hypotheses.")
+                    st.info("परिकल्पनाएँ उत्पन्न करने के लिए इस घटना में शिकायतें जोड़ें।" if lang == "hi" else "Add complaints to this incident to generate hypotheses.")
 
-                if st.button("✨ Run AI Cluster Analysis", key=f"ai_cluster_{incident['id']}"):
-                    with st.spinner("Running AI cluster analysis..."):
+                if st.button(T("inc_ai_btn"), key=f"ai_cluster_{incident['id']}"):
+                    with st.spinner("एआई समूह विश्लेषण चल रहा है..." if lang == "hi" else "Running AI cluster analysis..."):
                         cluster_ai = ai.analyze_incident_cluster(incident, complaint_list, resolution_history)
                     st.session_state[f"cluster_ai_{incident['id']}"] = cluster_ai
                 if st.session_state.get(f"cluster_ai_{incident['id']}"):
                     render_ai_analysis_card(st.session_state[f"cluster_ai_{incident['id']}"])
 
                 # Linked complaints
-                st.markdown(f"### 📋 Linked Complaints ({len(complaint_list)})")
+                st.markdown(f"### {T('inc_linked_hdr', n=len(complaint_list))}")
                 if complaint_list:
                     for c in complaint_list:
                         st.markdown(f"""
                         <div class="card card-{c['severity'].lower()}" style="margin-bottom:0.4rem;">
                           <div style="display:flex;justify-content:space-between;">
-                            <span style="font-weight:600">#{c['id']}: {c['title']}</span>
+                            <span style="font-weight:600">#{c['id']}: {esc(c['title'])}</span>
                             {severity_badge(c['severity'])} {status_badge(c['status'])}
                           </div>
                           <div style="color:#374151;font-size:0.84rem;margin-top:4px;">{esc(c['description'][:120])}…</div>
                           <div style="color:#4b5563;font-size:0.78rem;margin-top:4px;">
-                            Similarity: <strong style="color:#1d4ed8">{int(c.get('similarity_score',0)*100)}%</strong> · {esc(c.get('link_reason','—'))}
+                            {'समानता:' if lang == 'hi' else 'Similarity:'} <strong style="color:#1d4ed8">{int(c.get('similarity_score',0)*100)}%</strong> · {esc(c.get('link_reason','—'))}
                           </div>
                         </div>
                         """, unsafe_allow_html=True)
                 else:
-                    st.info("No complaints linked yet.")
+                    st.info("अभी कोई शिकायत संबद्ध नहीं है।" if lang == "hi" else "No complaints linked yet.")
 
                 # Resolution history & Visual Timeline
                 if resolution_history or incident['status'] == 'Recurrence':
-                    st.markdown("### 🗂 Resolution Memory & Timeline")
+                    st.markdown(f"### {T('inc_tl_hdr')}")
                     render_incident_timeline(incident['id'])
 
                 # Resolve form (for Active, Investigating, or Reopened incidents)
                 if incident['status'] in ('Active', 'Investigating', 'Reopened'):
-                    st.markdown("### ✅ Record Resolution")
+                    st.markdown(f"### {T('inc_resolve_hdr')}")
                     with st.form(f"resolve_{incident['id']}"):
-                        action = st.text_area("Action taken *",
-                                              placeholder="e.g., Router restarted, MCB replaced, pipe joint sealed…")
+                        action = st.text_area(
+                            T("inc_action_lbl"),
+                            placeholder=("उदा., राउटर बदला गया, MCB ठीक की गई, पाइप जोड़ सील किया गया…" if lang == "hi" else "e.g., Router restarted, MCB replaced, pipe joint sealed…"),
+                        )
                         r_col1, r_col2, r_col3 = st.columns(3)
                         with r_col1:
-                            resolver = st.text_input("Resolved by / Department (optional)",
-                                                     placeholder="e.g., Maintenance Team, IT Department")
+                            resolver = st.text_input(
+                                T("inc_dept_lbl"),
+                                placeholder=("उदा., रखरखाव दल, आईटी विभाग" if lang == "hi" else "e.g., Maintenance Team, IT Department"),
+                            )
                         with r_col2:
-                            res_date = st.date_input("Resolution date", value=datetime.now(timezone.utc).date(),
-                                                     key=f"res_date_{incident['id']}")
+                            res_date = st.date_input(
+                                T("inc_date_lbl"),
+                                value=datetime.now(timezone.utc).date(),
+                                key=f"res_date_{incident['id']}"
+                            )
                         with r_col3:
+                            fup_map_hi = {
+                                "Monitoring": "निगरानी में",
+                                "Scheduled Follow-up": "नियत अनुवर्ती जाँच",
+                                "Verified Holding": "स्थायी रूप से सत्यापित",
+                            }
                             followup_st = st.selectbox(
-                                "Follow-up status",
+                                T("inc_fup_lbl"),
                                 ["Monitoring", "Scheduled Follow-up", "Verified Holding"],
+                                format_func=lambda x: fup_map_hi.get(x, x) if lang == "hi" else x,
                                 key=f"fup_{incident['id']}"
                             )
-                        fix_notes = st.text_area("Resolution notes (what was actually fixed)",
-                                                 placeholder="Document what was repaired/replaced and any remaining uncertainty…",
-                                                 value=incident.get('root_cause') or "")
-                        if st.form_submit_button("✅ Mark as Resolved"):
+                        fix_notes = st.text_area(
+                            T("inc_notes_lbl"),
+                            placeholder=("लिखें कि वास्तव में क्या ठीक किया गया और क्या अनिश्चितता शेष है…" if lang == "hi" else "Document what was repaired/replaced and any remaining uncertainty…"),
+                            value=incident.get('root_cause') or ""
+                        )
+                        if st.form_submit_button(T("inc_mark_res")):
                             if not action.strip():
-                                st.error("Action taken is required.")
+                                st.error("की गई कार्रवाई लिखना अनिवार्य है।" if lang == "hi" else "Action taken is required.")
                             else:
                                 db.resolve_incident(
                                     incident['id'],
@@ -1470,28 +1533,40 @@ elif page == "Incidents":
                                     fix_notes=fix_notes.strip(),
                                     followup_status=followup_st,
                                 )
-                                st.success("Incident marked as resolved and saved to Resolution Memory!")
+                                st.success("घटना समाधान पूर्ण चिह्नित कर समाधान स्मृति में सहेजी गई!" if lang == "hi" else "Incident marked as resolved and saved to Resolution Memory!")
                                 st.rerun()
 
                 # For recurrence: prompt to create new resolution
                 elif incident['status'] == 'Recurrence':
-                    st.markdown("### 🔁 Record New Resolution (Recurrence)")
-                    st.markdown('<div class="alert-warn">⚠ This is a recurrence. The previous fix did not hold. Consider a deeper investigation before resolving.</div>', unsafe_allow_html=True)
+                    st.markdown(f"### {'🔁 नया समाधान दर्ज करें (पुनरावृत्ति)' if lang == 'hi' else '🔁 Record New Resolution (Recurrence)'}")
+                    st.markdown(
+                        f'<div class="alert-warn">{"⚠ यह पुनरावृत्ति है। पिछला सुधार स्थायी नहीं रहा। समाधान दर्ज करने से पहले गहन जाँच करें।" if lang == "hi" else "⚠ This is a recurrence. The previous fix did not hold. Consider a deeper investigation before resolving."}</div>',
+                        unsafe_allow_html=True,
+                    )
                     with st.form(f"reresolve_{incident['id']}"):
-                        action2 = st.text_area("New action taken *",
-                                               placeholder="What different approach are you taking this time?")
+                        action2 = st.text_area(
+                            "नई की गई कार्रवाई *" if lang == "hi" else "New action taken *",
+                            placeholder=("इस बार कौन सा अलग स्थायी उपाय किया जा रहा है?" if lang == "hi" else "What different approach are you taking this time?"),
+                        )
                         r2_col1, r2_col2 = st.columns(2)
                         with r2_col1:
-                            resolver2 = st.text_input("Handled by / Department (optional)",
-                                                      placeholder="e.g., IT Infrastructure Team")
+                            resolver2 = st.text_input(
+                                T("inc_dept_lbl"),
+                                placeholder=("उदा., आईटी अवसंरचना दल" if lang == "hi" else "e.g., IT Infrastructure Team"),
+                            )
                         with r2_col2:
-                            res_date2 = st.date_input("Resolution date", value=datetime.now(timezone.utc).date(),
-                                                      key=f"res_date2_{incident['id']}")
-                        fix_notes2 = st.text_area("Notes about what was actually fixed *",
-                                                  placeholder="What underlying issue was addressed this time?")
-                        if st.form_submit_button("✅ Record New Resolution"):
+                            res_date2 = st.date_input(
+                                T("inc_date_lbl"),
+                                value=datetime.now(timezone.utc).date(),
+                                key=f"res_date2_{incident['id']}"
+                            )
+                        fix_notes2 = st.text_area(
+                            "वास्तव में क्या ठीक किया गया (नोट्स) *" if lang == "hi" else "Notes about what was actually fixed *",
+                            placeholder=("इस बार किस मूल समस्या का समाधान किया गया?" if lang == "hi" else "What underlying issue was addressed this time?"),
+                        )
+                        if st.form_submit_button("✅ नया समाधान दर्ज करें" if lang == "hi" else "✅ Record New Resolution"):
                             if not action2.strip():
-                                st.error("Action taken is required.")
+                                st.error("की गई कार्रवाई लिखना अनिवार्य है।" if lang == "hi" else "Action taken is required.")
                             else:
                                 db.resolve_incident(
                                     incident['id'],
@@ -1501,7 +1576,7 @@ elif page == "Incidents":
                                     resolved_at=res_date2,
                                     fix_notes=fix_notes2.strip(),
                                 )
-                                st.success("New resolution recorded in Resolution Memory!")
+                                st.success("नया समाधान समाधान स्मृति में सहेजा गया!" if lang == "hi" else "New resolution recorded in Resolution Memory!")
                                 st.rerun()
 
 
@@ -1512,31 +1587,29 @@ elif page == "Incidents":
 # PAGE: INSIGHTS (Root-Cause Intelligence & Recurrence Tracker)
 # ══════════════════════════════════════════════════════════════════════════════
 elif page == "Insights":
-    page_header(
-        "💡 Insights — Root-Cause Intelligence & Recurrence Tracking",
-        "Inspect AI-generated root-cause hypotheses and monitor resolved incidents for returning complaints."
-    )
+    page_header(T("ins_title"), T("ins_sub"))
+    st.session_state.setdefault("insights_view_val", "rci")
     insights_view = st.radio(
         "Insights View",
-        ["🧠 Root-Cause Intelligence", "🔁 Recurrence Tracker"],
+        ["rci", "rec"],
+        index=0 if st.session_state["insights_view_val"] == "rci" else 1,
+        format_func=lambda x, _l=lang: t("ins_tab_rci", _l) if x == "rci" else t("ins_tab_rec", _l),
         horizontal=True,
-        key="insights_tab",
+        key=f"insights_tab_{lang}",
         label_visibility="collapsed",
     )
+    st.session_state["insights_view_val"] = insights_view
     st.markdown("---")
 
-    if insights_view == "🔁 Recurrence Tracker":
+    if insights_view == "rec":
         page_header(
-            "🔁 Recurrence Tracker — Resolution Memory",
-            "Monitors resolved incidents against incoming complaints. A recurrence signal indicates similar complaints returned—not a confirmed root cause."
+            T("ins_tab_rec"),
+            ("सुलझाई गई घटनाओं की नई शिकायतों से तुलना करता है। पुनरावृत्ति संकेत का अर्थ है समान शिकायतें लौटी हैं—यह पुष्ट मूल कारण नहीं है।" if lang == "hi" else "Monitors resolved incidents against incoming complaints. A recurrence signal indicates similar complaints returned—not a confirmed root cause.")
         )
 
-        st.markdown("""
+        st.markdown(f"""
         <div class="alert-info">
-          <strong>How Resolution Memory works:</strong> When an incident is resolved, GrievanceIQ stores
-          the action taken. If new complaints matching the same issue appear later, the system flags it
-          as a recurrence and shows the failed previous fix — warning admins that the root cause may not
-          have been addressed.
+          {T('rec_info')}
         </div>
         """, unsafe_allow_html=True)
 
@@ -1547,40 +1620,38 @@ elif page == "Insights":
         resolved_with_history = [i for i in all_incidents if i['status'] == 'Resolved']
 
         if not memory_incidents and not reopened_incidents and not recurrence_incidents:
-            st.markdown("""
+            st.markdown(f"""
             <div class="alert-info">
-              ℹ️ <strong>Not enough historical data.</strong> No incident clusters have been resolved yet.
-              Once an administrator marks an incident cluster as resolved, GrievanceIQ will monitor incoming
-              complaints for recurrences.
+              {T('rec_no_hist')}
             </div>
             """, unsafe_allow_html=True)
 
         # Reopened Clusters panel
         if reopened_incidents:
-            st.markdown("### 🔓 Reopened Clusters")
+            st.markdown(f"### {T('rec_reopened_hdr')}")
             for r_inc in reopened_incidents:
                 r_hist = db.get_resolution_history(r_inc['id'])
-                prev_res_txt = r_hist[0]['action_taken'] if r_hist else "No prior resolution recorded"
+                prev_res_txt = r_hist[0]['action_taken'] if r_hist else ("कोई पिछला समाधान दर्ज नहीं" if lang == "hi" else "No prior resolution recorded")
                 st.markdown(f"""
                 <div class="card" style="border-left:4px solid #ea580c;margin-bottom:0.6rem;">
                   <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <span style="font-weight:700;color:#9a3412;">🔓 Incident #{r_inc['id']}: {esc(r_inc['title'])}</span>
+                    <span style="font-weight:700;color:#9a3412;">🔓 {'घटना' if lang == 'hi' else 'Incident'} #{r_inc['id']}: {esc(r_inc['title'])}</span>
                     {status_badge('Reopened')}
                   </div>
                   <div style="color:#4b5563;font-size:0.82rem;margin-top:4px;">
-                    📍 {esc(r_inc['location'])} · 🏷 {esc(r_inc['category'])} · Complaints: {r_inc['complaint_count']} · Recurrences: {r_inc.get('recurrence_count', 0)}
+                    📍 {esc(r_inc['location'])} · 🏷 {esc(tr_category(r_inc['category'], lang))} · {'शिकायतें:' if lang == 'hi' else 'Complaints:'} {r_inc['complaint_count']} · {'पुनरावृत्तियाँ:' if lang == 'hi' else 'Recurrences:'} {r_inc.get('recurrence_count', 0)}
                   </div>
                   <div style="color:#111827;font-size:0.85rem;margin-top:6px;">
-                    <strong>Previous Resolution:</strong> {esc(prev_res_txt)}
+                    <strong>{'पिछला समाधान:' if lang == 'hi' else 'Previous Resolution:'}</strong> {esc(prev_res_txt)}
                   </div>
                 </div>
                 """, unsafe_allow_html=True)
 
         # Recurrences panel
-        st.markdown("### 🚨 Active Recurrences")
+        st.markdown(f"### {T('rec_active_hdr')}")
         if not recurrence_incidents:
             if memory_incidents:
-                st.markdown('<div class="alert-success">✅ No active recurrences. All previously resolved issues are holding.</div>', unsafe_allow_html=True)
+                st.markdown(f'<div class="alert-success">{esc(T("rec_holding"))}</div>', unsafe_allow_html=True)
         else:
             for inc in recurrence_incidents:
                 history = db.get_resolution_history(inc['id'])
@@ -1604,43 +1675,46 @@ elif page == "Insights":
 
                 hdr_col, btn_col = st.columns([4, 1])
                 with hdr_col:
-                    days_badge = f" · ⏱ {days_between} day(s) after resolution" if days_between is not None else ""
+                    days_badge = (
+                        (f" · ⏱ समाधान के {days_between} दिन बाद" if lang == "hi" else f" · ⏱ {days_between} day(s) after resolution")
+                        if days_between is not None else ""
+                    )
                     st.markdown(f"""
                     <div class="recurrence-warning" style="margin-bottom:0.8rem;">
-                      <h4 style="margin-bottom:4px;">⚠ Incident #{inc['id']}: {esc(inc['title'])}</h4>
+                      <h4 style="margin-bottom:4px;">⚠ {'घटना' if lang == 'hi' else 'Incident'} #{inc['id']}: {esc(inc['title'])}</h4>
                       <div style="color:#374151;font-size:0.84rem">
-                        📍 {esc(inc['location'])} · 🏷 {esc(inc['category'])} · Recurrences: <strong>{inc.get('recurrence_count', 1)}</strong>{days_badge}
+                        📍 {esc(inc['location'])} · 🏷 {esc(tr_category(inc['category'], lang))} · {'पुनरावृत्तियाँ:' if lang == 'hi' else 'Recurrences:'} <strong>{inc.get('recurrence_count', 1)}</strong>{days_badge}
                       </div>
                     </div>
                     """, unsafe_allow_html=True)
                 with btn_col:
                     st.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
-                    if st.button("🔓 Reopen Cluster", key=f"rec_reopen_{inc['id']}", width="stretch"):
+                    if st.button(T("inc_reopen"), key=f"rec_reopen_{inc['id']}", width="stretch"):
                         db.reopen_incident(inc['id'], reason="Reopened from Recurrence Dashboard")
-                        st.warning(f"Incident #{inc['id']} reopened!")
+                        st.warning(f"घटना #{inc['id']} पुनः खोली गई!" if lang == "hi" else f"Incident #{inc['id']} reopened!")
                         st.rerun()
 
                 col_left, col_right = st.columns(2)
                 with col_left:
                     new_after = [c for c in complaints if not last_res_ts or c['created_at'] >= last_res_ts] or complaints
-                    st.markdown(f"**New Complaints After Resolution ({len(new_after)})**")
+                    st.markdown(f"**{'समाधान के बाद आई नई शिकायतें' if lang == 'hi' else 'New Complaints After Resolution'} ({len(new_after)})**")
                     for c in new_after[:4]:
                         st.markdown(f"""
                         <div class="card card-{c['severity'].lower()}" style="padding:0.7rem 1rem;margin-bottom:4px;">
-                          <div style="font-weight:600;font-size:0.88rem">#{c['id']}: {c['title']}</div>
+                          <div style="font-weight:600;font-size:0.88rem">#{c['id']}: {esc(c['title'])}</div>
                           <div style="color:#4b5563;font-size:0.78rem">{esc(c['location'])} · {esc(c['created_at'][:10])}</div>
                         </div>
                         """, unsafe_allow_html=True)
 
                 with col_right:
-                    st.markdown("**Previous Resolutions (Resolution Memory)**")
+                    st.markdown(f"**{'पिछले समाधान (समाधान स्मृति)' if lang == 'hi' else 'Previous Resolutions (Resolution Memory)'}**")
                     if all_history:
                         for h in all_history:
-                            recurred_ico = "❌ Failed" if h['recurred'] else "✅"
-                            fix_notes_html = f"<div style='color:#4b5563;font-size:0.78rem;margin-top:4px;'>Notes: {esc(h['fix_notes'])}</div>" if h.get('fix_notes') else ""
+                            recurred_ico = ("❌ विफल" if lang == "hi" else "❌ Failed") if h['recurred'] else "✅"
+                            fix_notes_html = f"<div style='color:#4b5563;font-size:0.78rem;margin-top:4px;'>{'नोट्स:' if lang == 'hi' else 'Notes:'} {esc(h['fix_notes'])}</div>" if h.get('fix_notes') else ""
                             meta_line = (
-                                f"Complaints at resolution: {h.get('previous_complaint_count', 0)} · "
-                                f"Follow-up: {h.get('followup_status', 'Monitoring')}"
+                                f"{'समाधान के समय शिकायतें:' if lang == 'hi' else 'Complaints at resolution:'} {h.get('previous_complaint_count', 0)} · "
+                                f"{'फ़ॉलो-अप:' if lang == 'hi' else 'Follow-up:'} {h.get('followup_status', 'Monitoring')}"
                             )
                             st.markdown(f"""
                             <div class="card" style="padding:0.7rem 1rem;margin-bottom:4px;">
@@ -1651,20 +1725,25 @@ elif page == "Insights":
                               <div style="color:#111827;font-size:0.85rem;margin-top:4px;">{esc(h['action_taken'])}</div>
                               {fix_notes_html}
                               <div style="color:#4b5563;font-size:0.76rem;margin-top:4px;">{esc(meta_line)}</div>
-                              {'<div style="color:#c2410c;font-size:0.78rem;margin-top:3px;">⚠ Did not hold — previous action may have treated symptom only</div>' if h['recurred'] else ''}
+                              {f'<div style="color:#c2410c;font-size:0.78rem;margin-top:3px;">{"⚠ स्थायी नहीं रहा — संभवतः पिछली कार्रवाई केवल ऊपरी लक्षण पर थी" if lang == "hi" else "⚠ Did not hold — previous action may have treated symptom only"}</div>' if h['recurred'] else ''}
                             </div>
                             """, unsafe_allow_html=True)
                     else:
-                        st.info("No prior resolution history found.")
+                        st.info("कोई पिछला समाधान इतिहास नहीं मिला।" if lang == "hi" else "No prior resolution history found.")
 
                 # Visual Timeline
-                with st.expander(f"🗓 View Resolution & Recurrence Timeline — Incident #{inc['id']}"):
+                tl_lbl = (
+                    f"🗓 समाधान एवं पुनरावृत्ति समयरेखा देखें — घटना #{inc['id']}"
+                    if lang == "hi"
+                    else f"🗓 View Resolution & Recurrence Timeline — Incident #{inc['id']}"
+                )
+                with st.expander(tl_lbl):
                     render_incident_timeline(inc['id'])
 
                 # Root cause hypotheses & suggested next investigations
                 prev_action_txt = all_history[0]['action_taken'] if all_history else ""
                 followups = sim.suggest_followup_investigations(inc['category'], prev_action_txt)
-                st.markdown("**🧭 Suggested Follow-Up Investigation (Hypotheses — Not Confirmed Causes):**")
+                st.markdown(f"**{T('rec_next_hdr')}**")
                 if complaints:
                     hypotheses = sim.generate_root_cause_hypotheses(complaints)
                     if hypotheses:
@@ -1672,14 +1751,14 @@ elif page == "Insights":
                         conf_color = CONF_COLOR.get(top['confidence_label'], '#94a3b8')
                         st.markdown(f"""
                         <div class="card">
-                          <div style="font-size:0.82rem;color:#4b5563;margin-bottom:4px;">Top probable root-cause hypothesis:</div>
+                          <div style="font-size:0.82rem;color:#4b5563;margin-bottom:4px;">{'शीर्ष संभावित मूल-कारण परिकल्पना:' if lang == 'hi' else 'Top probable root-cause hypothesis:'}</div>
                           <div style="font-weight:600;color:#111827">{esc(top['hypothesis'])}</div>
                           <div style="color:{conf_color};font-size:0.8rem;margin-top:4px;">
-                            {esc(top['confidence_label'])} confidence ({int(top['confidence']*100)}%) ·
-                            Keywords: {esc(', '.join(top['top_keywords'][:5]))}
+                            {esc(tr_confidence(top['confidence_label'], lang))} {'विश्वास' if lang == 'hi' else 'confidence'} ({int(top['confidence']*100)}%) ·
+                            {'मुख्य शब्द:' if lang == 'hi' else 'Keywords:'} {esc(', '.join(top['top_keywords'][:5]))}
                           </div>
                           <div style="color:#374151;font-size:0.84rem;margin-top:8px;">
-                            <strong>Investigate differently next:</strong>
+                            <strong>{'आगे अलग ढंग से जाँचें:' if lang == 'hi' else 'Investigate differently next:'}</strong>
                             <ul style="margin:4px 0 0 18px;">
                               {''.join(f'<li>{esc(item)}</li>' for item in followups)}
                             </ul>
@@ -1698,67 +1777,70 @@ elif page == "Insights":
                 st.markdown("---")
 
         # Resolved incident history (resolution ledger)
-        st.markdown("### 📚 Resolution Memory Ledger")
+        st.markdown(f"### {T('rec_ledger_hdr')}")
         memory_incidents = db.get_incidents_with_resolution_memory()
         if not memory_incidents:
-            st.info("No resolved incidents yet.")
+            st.info("अभी तक कोई सुलझी हुई घटना नहीं है।" if lang == "hi" else "No resolved incidents yet.")
         else:
             for inc in memory_incidents:
                 history = db.get_resolution_history(inc['id'])
                 if not history:
                     continue
                 any_failed = any(h['recurred'] for h in history)
-                with st.expander(f"{'⚠' if any_failed else '✅'} Incident #{inc['id']}: {inc['title']}  |  {inc['location']}  |  {inc['status']}"):
+                with st.expander(f"{'⚠' if any_failed else '✅'} {'घटना' if lang == 'hi' else 'Incident'} #{inc['id']}: {inc['title']}  |  {inc['location']}  |  {tr_status(inc['status'], lang)}"):
                     render_incident_timeline(inc['id'])
 
 
 # ══════════════════════════════════════════════════════════════════════════════
     # PAGE: ROOT-CAUSE INTELLIGENCE
 # ══════════════════════════════════════════════════════════════════════════════
-    elif insights_view == "🧠 Root-Cause Intelligence":
+    elif insights_view == "rci":
         page_header(
-            "🧠 Root-Cause Intelligence",
-            "Structured cluster analysis separating observed database evidence from AI-generated root-cause hypotheses and preventive recommendations."
+            T("ins_tab_rci"),
+            ("डेटाबेस के प्रत्यक्ष प्रमाण और एआई द्वारा सुझाई गई मूल-कारण परिकल्पनाओं को अलग-अलग दिखाने वाला संरचित विश्लेषण।" if lang == "hi" else "Structured cluster analysis separating observed database evidence from AI-generated root-cause hypotheses and preventive recommendations.")
         )
-        st.markdown("""
+        st.markdown(f"""
         <div class="alert-warn">
-          ⚠️ <strong>Hypothesis & Evidence Standard:</strong> Root-cause outputs are structured AI/analytical hypotheses
-          derived from real complaint clusters in SQLite — <strong>not confirmed facts</strong>. Always verify on-site before
-          closing an incident.
+          {T('rci_warn')}
         </div>
         """, unsafe_allow_html=True)
 
         incidents = db.get_all_incidents()
         if not incidents:
-            st.info("No incident clusters in the database yet. Submit complaints or load the demo dataset from the sidebar.")
+            st.info("डेटाबेस में अभी कोई घटना समूह नहीं है। शिकायत दर्ज करें या साइडबार से डेमो डेटासेट लोड करें।" if lang == "hi" else "No incident clusters in the database yet. Submit complaints or load the demo dataset from the sidebar.")
         else:
-            inc_options = {
-                f"#{i['id']} — {i['title']} ({i['complaint_count']} complaints · {i['status']})": i
-                for i in incidents
-            }
+            inc_map = {i['id']: i for i in incidents}
             sel_col, btn_col = st.columns([3, 1])
             with sel_col:
-                selected_label = st.selectbox("Select Incident Cluster to Analyze", list(inc_options.keys()))
-            selected_inc = inc_options[selected_label]
+                selected_inc_id = st.selectbox(
+                    T("rci_select"),
+                    list(inc_map.keys()),
+                    format_func=lambda iid: (
+                        f"#{iid} — {inc_map[iid]['title']} ({inc_map[iid]['complaint_count']} {'शिकायतें' if lang == 'hi' else 'complaints'} · {tr_status(inc_map[iid]['status'], lang)})"
+                    ),
+                    key="rci_selected_inc",
+                )
+            selected_inc = inc_map[selected_inc_id]
             with btn_col:
                 st.markdown("<div style='height:26px'></div>", unsafe_allow_html=True)
-                reanalyze = st.button("✨ Generate / Refresh Analysis", width="stretch")
+                reanalyze = st.button(T("rci_refresh"), width="stretch")
 
             cache_key = f"rci_report_{selected_inc['id']}"
             complaints = db.get_incident_complaints(selected_inc["id"])
             res_history = db.get_resolution_history(selected_inc["id"])
 
             if reanalyze or cache_key not in st.session_state:
-                with st.spinner("Analyzing cluster evidence and generating Root-Cause Intelligence..."):
+                with st.spinner("समूह प्रमाण का विश्लेषण और मूल-कारण रिपोर्ट तैयार की जा रही है..." if lang == "hi" else "Analyzing cluster evidence and generating Root-Cause Intelligence..."):
                     st.session_state[cache_key] = ai.generate_root_cause_intelligence(
                         selected_inc, complaints, res_history
                     )
 
             rci = st.session_state[cache_key]
             is_gemini = rci.get("source") == "gemini"
+            src_txt = T("ai_active") if is_gemini else T("ai_fallback")
             src_badge = (
-                f'<span class="badge badge-active">✨ {rci["source_label"]}</span>'
-                if is_gemini else f'<span class="badge badge-inprogress">⚙️ {rci["source_label"]}</span>'
+                f'<span class="badge badge-active">✨ {esc(src_txt)}</span>'
+                if is_gemini else f'<span class="badge badge-inprogress">⚙️ {esc(src_txt)}</span>'
             )
             conf_lvl = rci.get("confidence_level", "Low")
             conf_score_map = {"High": 0.85, "Medium": 0.62, "Low": 0.35}
@@ -1771,30 +1853,30 @@ elif page == "Insights":
             <div style="display:flex;justify-content:space-between;align-items:center;margin:0.5rem 0 1rem 0;flex-wrap:wrap;gap:8px;">
               <div>{status_badge(selected_inc['status'])} {src_badge}</div>
               <div style="color:#4b5563;font-size:0.86rem;">
-                📍 {esc(selected_inc['location'])} &nbsp;·&nbsp; 🏷 {esc(selected_inc['category'])} &nbsp;·&nbsp;
-                📋 {len(complaints)} linked complaint(s)
+                📍 {esc(selected_inc['location'])} &nbsp;·&nbsp; 🏷 {esc(tr_category(selected_inc['category'], lang))} &nbsp;·&nbsp;
+                📋 {len(complaints)} {'संबद्ध शिकायत(ें)' if lang == 'hi' else 'linked complaint(s)'}
               </div>
             </div>
             """, unsafe_allow_html=True)
 
             # 1. What is happening?
-            st.markdown("### 1️⃣ What is happening?")
+            st.markdown(f"### {T('rci_s1')}")
             st.markdown(f"""
             <div class="card">
               <div style="font-size:0.95rem;color:#111827;margin-bottom:8px;">
-                <strong>Problem Summary:</strong> {esc(rci['problem_summary'])}
+                <strong>{'समस्या का सारांश:' if lang == 'hi' else 'Problem Summary:'}</strong> {esc(rci['problem_summary'])}
               </div>
               <div style="font-size:0.88rem;color:#374151;margin-bottom:8px;">
-                <strong>Observed Pattern:</strong> {esc(rci['observed_pattern'])}
+                <strong>{'देखा गया पैटर्न:' if lang == 'hi' else 'Observed Pattern:'}</strong> {esc(rci['observed_pattern'])}
               </div>
               <div style="font-size:0.88rem;color:#991b1b;">
-                <strong>Potential Impact if Unresolved:</strong> {esc(rci['potential_impact'])}
+                <strong>{'समाधान न होने पर संभावित प्रभाव:' if lang == 'hi' else 'Potential Impact if Unresolved:'}</strong> {esc(rci['potential_impact'])}
               </div>
             </div>
             """, unsafe_allow_html=True)
 
             # 2. What evidence supports it?
-            st.markdown("### 2️⃣ What evidence supports it?")
+            st.markdown(f"### {T('rci_s2')}")
             ev_items = "".join(f"<li>{esc(ev)}</li>" for ev in rci.get("supporting_evidence", []))
             st.markdown(f"""
             <div class="card">
@@ -1804,23 +1886,28 @@ elif page == "Insights":
             </div>
             """, unsafe_allow_html=True)
             if complaints:
-                with st.expander(f"Inspect {len(complaints)} underlying complaint(s) from database"):
+                exp_lbl = (
+                    f"डेटाबेस से {len(complaints)} मूल शिकायत(ें) देखें"
+                    if lang == "hi"
+                    else f"Inspect {len(complaints)} underlying complaint(s) from database"
+                )
+                with st.expander(exp_lbl):
                     for c in complaints:
-                        st.markdown(f"- **#{c['id']}** [{c['severity']}] ({c['created_at'][:10]} · {c['location']}): **{c['title']}** — {c['description']}")
+                        st.markdown(f"- **#{c['id']}** [{tr_severity(c['severity'], lang)}] ({c['created_at'][:10]} · {c['location']}): **{c['title']}** — {c['description']}")
 
             # 3. What might be causing it?
-            st.markdown("### 3️⃣ What might be causing it?")
+            st.markdown(f"### {T('rci_s3')}")
             alt_items = "".join(f"<li>{esc(alt)}</li>" for alt in rci.get("alternative_possible_causes", []))
             st.markdown(f"""
             <div class="card" style="border-left:4px solid #d97706;background:#fffbeb;">
               <div style="font-size:0.78rem;color:#92400e;text-transform:uppercase;letter-spacing:.05em;font-weight:700;">
-                Probable Root Cause (AI Hypothesis — Not Confirmed)
+                {esc(T('rci_hyp_lbl'))}
               </div>
               <div style="font-size:0.98rem;color:#111827;font-weight:600;margin-top:4px;">
                 {esc(rci['probable_root_cause'])}
               </div>
               <div style="font-size:0.85rem;color:#374151;margin-top:10px;">
-                <strong>Alternative Possible Causes:</strong>
+                <strong>{esc(T('rci_alt_lbl'))}</strong>
                 <ul style="margin:4px 0 0 18px;color:#1f2937;">
                   {alt_items}
                 </ul>
@@ -1829,13 +1916,13 @@ elif page == "Insights":
             """, unsafe_allow_html=True)
 
             # 4. How confident is the AI?
-            st.markdown("### 4️⃣ How confident is the AI?")
+            st.markdown(f"### {T('rci_s4')}")
             c_col = conf_color_map.get(conf_lvl, "#4b5563")
             c_pct = int(conf_score_map.get(conf_lvl, 0.35) * 100)
             st.markdown(f"""
             <div class="card">
               <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span style="font-weight:700;color:{c_col};font-size:1rem;">Confidence Level: {esc(conf_lvl)}</span>
+                <span style="font-weight:700;color:{c_col};font-size:1rem;">{'विश्वास स्तर:' if lang == 'hi' else 'Confidence Level:'} {esc(tr_confidence(conf_lvl, lang))}</span>
                 {src_badge}
               </div>
               <div class="conf-bar-wrap" style="margin:8px 0;">
@@ -1846,21 +1933,21 @@ elif page == "Insights":
             """, unsafe_allow_html=True)
 
             # 5. What should the department do next?
-            st.markdown("### 5️⃣ What should the department do next?")
+            st.markdown(f"### {T('rci_s5')}")
             inv_items = "".join(f"<li>{esc(step)}</li>" for step in rci.get("recommended_investigation", []))
             st.markdown(f"""
             <div class="card" style="border-left:4px solid #2563eb;">
               <div style="font-size:0.88rem;color:#1e40af;margin-bottom:8px;">
-                <strong>Responsible Department:</strong> {esc(rci['responsible_department'])}
+                <strong>{esc(T('rci_resp_lbl'))}</strong> {esc(rci['responsible_department'])}
               </div>
               <div style="font-size:0.88rem;color:#111827;margin-bottom:8px;">
-                <strong>Recommended Investigation:</strong>
+                <strong>{esc(T('rci_inv_lbl'))}</strong>
                 <ul style="margin:4px 0 0 18px;color:#1f2937;">
                   {inv_items}
                 </ul>
               </div>
               <div style="font-size:0.88rem;color:#166534;margin-top:8px;">
-                <strong>Preventive Action:</strong> {esc(rci['preventive_action'])}
+                <strong>{esc(T('rci_prev_lbl'))}</strong> {esc(rci['preventive_action'])}
               </div>
             </div>
             """, unsafe_allow_html=True)
@@ -1870,46 +1957,24 @@ elif page == "Insights":
 # PAGE: ABOUT
 # ══════════════════════════════════════════════════════════════════════════════
 elif page == "About":
-    page_header(
-        "ℹ️ About GrievanceIQ",
-        "<strong>We don't just close complaints. We close the causes behind them.</strong> "
-        "Learn who GrievanceIQ is built for and how its complaint-to-resolution workflow operates."
-    )
+    page_header(T("about_title"), T("about_sub"))
 
     c_left, c_right = st.columns(2)
     with c_left:
-        st.markdown("""
-        <div class="card">
-          <div class="section-header">Purpose</div>
-          <p style="color:#1f2937;font-size:0.92rem;margin:0;">
-            Campus maintenance and administration teams often receive multiple differently worded complaints
-            about the same underlying issue—or mark an incident closed after a quick surface fix, only for
-            similar complaints to return weeks later. GrievanceIQ connects related reports, surfaces probable
-            root causes with explicit uncertainty, and remembers past resolutions so repeat failures are caught early.
-          </p>
-        </div>
-        """, unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown(f'<div class="section-header">{esc(T("about_purpose_hdr"))}</div>', unsafe_allow_html=True)
+            st.markdown(T("about_purpose_body"))
     with c_right:
-        st.markdown("""
-        <div class="card">
-          <div class="section-header">Intended Users</div>
-          <ul style="color:#1f2937;font-size:0.92rem;margin:0 0 0 18px;line-height:1.7;">
-            <li><strong>College & University Administration:</strong> Monitor campus-wide complaint volume, severity, and recurring bottlenecks.</li>
-            <li><strong>Maintenance & Estate Teams:</strong> Group related facility reports, track investigations, and record what was actually fixed.</li>
-            <li><strong>IT Infrastructure & Support Staff:</strong> Detect recurring network/Wi-Fi issues where restarts only treated symptoms.</li>
-          </ul>
-        </div>
-        """, unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown(f'<div class="section-header">{esc(T("about_users_hdr"))}</div>', unsafe_allow_html=True)
+            st.markdown(T("about_users_body"))
 
-    st.markdown("""
-    <div class="card">
-      <div class="section-header">How the Complaint-to-Resolution Workflow Works</div>
-      <ol style="color:#1f2937;font-size:0.92rem;margin:0 0 0 20px;line-height:1.8;">
-        <li><strong>Submit Complaint:</strong> Validated intake checks for duplicate open reports, classifies the category and department, and stores a unique complaint ID (<code>GRV-XXXX</code>) in SQLite.</li>
-        <li><strong>Semantic Clustering:</strong> Incoming complaints are compared against existing complaints and clusters using semantic concept matching, character n-grams, location, and category signals.</li>
-        <li><strong>Root-Cause Intelligence:</strong> Grouped clusters are analyzed to separate <em>observed database evidence</em> from <em>AI-generated hypotheses</em> (using the Gemini API when configured, or clearly labeled Demo / Fallback Mode).</li>
-        <li><strong>Resolution Memory:</strong> When an administrator marks an incident resolved, the action taken, department, resolution date, and fix notes are saved in Resolution Memory.</li>
-        <li><strong>Recurrence Detection & Reopening:</strong> Future complaints are compared against previously resolved incidents. If a match returns, GrievanceIQ displays a recurrence warning, shows the prior fix, and lets administrators reopen the cluster.</li>
-      </ol>
+    with st.container(border=True):
+        st.markdown(f'<div class="section-header">{esc(T("about_wf_hdr"))}</div>', unsafe_allow_html=True)
+        st.markdown(T("about_wf_body"))
+
+    st.markdown(f"""
+    <div class="alert-info" style="margin-top:0.8rem;">
+      <strong>{esc(T('about_notice_hdr'))}:</strong> {esc(T('about_notice_body'))}
     </div>
     """, unsafe_allow_html=True)

@@ -17,11 +17,13 @@ import database as db
 import similarity as sim
 import ai_engine as ai
 import clustering as cl
+import routing
 from demo_data import seed_demo_data
 from i18n import t, tr_status, tr_severity, tr_category, tr_confidence, NAV_KEYS, SUPPORTED_LANGUAGES
 
 st.session_state.setdefault("similarity_threshold", cl.DEFAULT_SIMILARITY_THRESHOLD)
 st.session_state.setdefault("demo_mode", False)
+st.session_state.setdefault("staff_authenticated", False)
 st.session_state.setdefault("nav_section", "Home")
 st.session_state.setdefault("insights_tab", "rci")
 if "lang" not in st.session_state:
@@ -627,6 +629,26 @@ with st.sidebar:
     else:
         st.markdown(f'<div style="margin-top:8px"><span class="badge badge-inprogress">⚙️ {esc(T("ai_fallback"))}</span></div>', unsafe_allow_html=True)
 
+    st.markdown("---")
+    st.markdown(f'<div style="font-size:0.75rem;color:#44403c;margin-bottom:6px;font-weight:700;">{esc(T("staff_hdr"))}</div>', unsafe_allow_html=True)
+    _env_staff_key = os.environ.get("STAFF_ACCESS_KEY", "").strip()
+    _expected_staff_key = _env_staff_key or "staff123"
+    if st.session_state["staff_authenticated"]:
+        st.markdown(f'<span class="badge badge-resolved">✓ {"कर्मचारी लॉगिन सक्रिय" if lang == "hi" else "Staff Signed In"}</span>', unsafe_allow_html=True)
+        if st.button(T("staff_logout_btn"), key="staff_logout_btn", width="stretch"):
+            st.session_state["staff_authenticated"] = False
+            st.rerun()
+    else:
+        staff_pin = st.text_input(T("staff_pin_lbl"), type="password", key="staff_pin_input")
+        if st.button(T("staff_login_btn"), key="staff_login_btn", width="stretch"):
+            if staff_pin == _expected_staff_key:
+                st.session_state["staff_authenticated"] = True
+                st.rerun()
+            else:
+                st.error(T("staff_bad_pin"))
+        if not _env_staff_key:
+            st.caption("Local demo staff passcode: `staff123` (set `STAFF_ACCESS_KEY` env var in production)." if lang == "en" else "स्थानीय डेमो पासकोड: `staff123` (प्रोडक्शन में `STAFF_ACCESS_KEY` सेट करें)।")
+
 
 # ── Responsive Top Navigation Bar + Language Switcher (English | हिंदी) ───────
 page = st.session_state["nav_section"]
@@ -999,10 +1021,15 @@ elif page == "Dashboard":
 # ══════════════════════════════════════════════════════════════════════════════
 elif page == "Submit Complaint":
     page_header(T("sub_title"), T("sub_sub"))
+    st.markdown(f'<div class="alert-warn" style="margin-bottom:0.85rem;font-size:0.88rem;">{T("emergency_notice")}</div>', unsafe_allow_html=True)
+
     st.session_state.setdefault("intake_title_val", "")
     st.session_state.setdefault("intake_desc_val", "")
-    st.session_state.setdefault("intake_loc_val", LOCATIONS[0])
-    st.session_state.setdefault("intake_cloc_val", "")
+    st.session_state.setdefault("intake_state_val", "")
+    st.session_state.setdefault("intake_district_val", "")
+    st.session_state.setdefault("intake_locality_val", "")
+    st.session_state.setdefault("intake_pin_val", "")
+    st.session_state.setdefault("intake_landmark_val", "")
     st.session_state.setdefault("intake_cat_val", "__AUTO__")
     st.session_state.setdefault("intake_sev_val", SEVERITIES[1])
 
@@ -1028,16 +1055,34 @@ elif page == "Submit Complaint":
         st.markdown(f"**{T('sub_sec2')}**")
         col1, col2 = st.columns(2)
         with col1:
-            loc_idx = LOCATIONS.index(st.session_state["intake_loc_val"]) if st.session_state["intake_loc_val"] in LOCATIONS else 0
-            location = st.selectbox(T("sub_lbl_loc"), LOCATIONS, index=loc_idx, key=f"intake_loc_{lang}")
-            custom_location = st.text_input(
-                T("sub_lbl_cloc"),
-                value=st.session_state["intake_cloc_val"],
-                placeholder=T("sub_ph_cloc"),
-                help=T("sub_help_cloc"),
-                key=f"intake_cloc_{lang}",
+            state_opts = [""] + routing.INDIA_STATES_UTS
+            st_idx = state_opts.index(st.session_state["intake_state_val"]) if st.session_state["intake_state_val"] in state_opts else 0
+            state_ut = st.selectbox(
+                T("sub_lbl_state"),
+                state_opts,
+                index=st_idx,
+                format_func=lambda x, _l=lang: ("— Select State / UT —" if _l == "en" else "— राज्य / केंद्र शासित प्रदेश चुनें —") if x == "" else x,
+                key=f"intake_state_{lang}",
+            )
+            district = st.text_input(
+                T("sub_lbl_district"),
+                value=st.session_state["intake_district_val"],
+                placeholder=T("sub_ph_district"),
+                key=f"intake_district_{lang}",
+            )
+            locality = st.text_input(
+                T("sub_lbl_locality"),
+                value=st.session_state["intake_locality_val"],
+                placeholder=T("sub_ph_locality"),
+                key=f"intake_locality_{lang}",
             )
         with col2:
+            pin_code = st.text_input(
+                T("sub_lbl_pin"),
+                value=st.session_state["intake_pin_val"],
+                placeholder=T("sub_ph_pin"),
+                key=f"intake_pin_{lang}",
+            )
             cat_opts = ["__AUTO__"] + CATEGORIES
             cat_idx = cat_opts.index(st.session_state["intake_cat_val"]) if st.session_state["intake_cat_val"] in cat_opts else 0
             category_choice = st.selectbox(
@@ -1057,14 +1102,24 @@ elif page == "Submit Complaint":
                 help=T("sub_help_sev"),
                 key=f"intake_sev_{lang}",
             )
+        address_landmark = st.text_input(
+            T("sub_lbl_landmark"),
+            value=st.session_state["intake_landmark_val"],
+            placeholder=T("sub_ph_landmark"),
+            help=T("sub_help_landmark"),
+            key=f"intake_landmark_{lang}",
+        )
 
     st.markdown(f'<div class="alert-info" style="margin-bottom:0.65rem;font-size:0.86rem;">{T("sub_scope_note")}</div>', unsafe_allow_html=True)
     submitted = st.button(T("sub_btn"), key="submit_complaint_btn", width="stretch", type="primary")
 
     st.session_state["intake_title_val"] = title
     st.session_state["intake_desc_val"] = description
-    st.session_state["intake_loc_val"] = location
-    st.session_state["intake_cloc_val"] = custom_location
+    st.session_state["intake_state_val"] = state_ut
+    st.session_state["intake_district_val"] = district
+    st.session_state["intake_locality_val"] = locality
+    st.session_state["intake_pin_val"] = pin_code
+    st.session_state["intake_landmark_val"] = address_landmark
     st.session_state["intake_cat_val"] = category_choice
     st.session_state["intake_sev_val"] = severity
 
@@ -1079,8 +1134,22 @@ elif page == "Submit Complaint":
             errors.append(T("err_desc_req"))
         if len(description.strip()) < 20:
             errors.append(T("err_desc_len"))
+        if not state_ut.strip():
+            errors.append(T("err_state_req"))
+        if not district.strip():
+            errors.append(T("err_district_req"))
+        if not locality.strip():
+            errors.append(T("err_locality_req"))
+        if not routing.validate_pin_code(pin_code):
+            errors.append(T("err_pin_invalid"))
 
-        final_location = custom_location.strip() if custom_location.strip() else location
+        final_location = routing.format_india_location(
+            state_ut.strip(),
+            district.strip(),
+            locality.strip(),
+            pin_code=pin_code.strip(),
+            address_landmark=address_landmark.strip(),
+        )
 
         if errors:
             for e in errors:
@@ -1125,7 +1194,9 @@ elif page == "Submit Complaint":
                     )
 
                     category = ai_result["category"]
-                    assigned_dept = ai_result["department"]
+                    route_res = routing.resolve_route(category, state_ut.strip(), district.strip())
+                    assigned_dept = route_res["assigned_team"]
+                    routing_status = route_res["routing_status"]
                     ai_summary = ai_result["summary"]
 
                     cid = db.insert_complaint(
@@ -1134,16 +1205,44 @@ elif page == "Submit Complaint":
                         assigned_department=assigned_dept,
                         ai_summary=ai_summary,
                         ai_analysis=ai_result,
+                        state_ut=state_ut.strip(),
+                        district=district.strip(),
+                        locality=locality.strip(),
+                        pin_code=pin_code.strip() or None,
+                        address_landmark=address_landmark.strip() or None,
+                        routing_status=routing_status,
                     )
                     new_complaint = db.get_complaint(cid)
 
                 code = new_complaint.get("complaint_code") or f"GRV-{cid:04d}"
                 st.session_state["intake_title_val"] = ""
                 st.session_state["intake_desc_val"] = ""
-                st.session_state["intake_cloc_val"] = ""
+                st.session_state["intake_state_val"] = ""
+                st.session_state["intake_district_val"] = ""
+                st.session_state["intake_locality_val"] = ""
+                st.session_state["intake_pin_val"] = ""
+                st.session_state["intake_landmark_val"] = ""
                 st.session_state["intake_cat_val"] = "__AUTO__"
                 st.session_state["intake_sev_val"] = SEVERITIES[1]
+
                 st.success(T("sub_success", code=code))
+                route_msg = (
+                    T("sub_routed_msg", team=esc(assigned_dept))
+                    if route_res["matched"]
+                    else T("sub_unassigned_msg")
+                )
+                st.markdown(f"""
+                <div class="card" style="border-left:4px solid #1e3a5f;background:#faf9f6;">
+                  <div class="section-header">{esc(T('sub_receipt_hdr'))}</div>
+                  <div style="font-size:0.92rem;line-height:1.7;">
+                    <strong>{esc(T('sub_ref_lbl'))}:</strong> <code>{esc(code)}</code><br>
+                    <strong>{esc(T('all_cat_lbl'))}</strong> {esc(tr_category(category, lang))}{' (' + esc(T('ai_suggest_badge')) + ')' if user_cat is None else ''}<br>
+                    <strong>{esc(T('all_loc'))}</strong> {esc(final_location)}<br>
+                    <strong>{esc(T('all_st_lbl'))}:</strong> {status_badge('Open')}<br>
+                    <strong>{esc(T('all_dept'))}</strong> {route_msg}
+                  </div>
+                </div>
+                """, unsafe_allow_html=True)
                 render_ai_analysis_card(ai_result)
 
             # Recurrence warning (Resolution Memory)
@@ -1218,20 +1317,28 @@ elif page == "Submit Complaint":
                 """, unsafe_allow_html=True)
 
             if related:
-                st.markdown(f"**{T('rel_hdr', n=len(related))}**")
-                for r in related[:3]:
-                    c = r['complaint']
-                    st.markdown(f"""
-                    <div class="card card-{c['severity'].lower()}">
-                      <div style="display:flex;justify-content:space-between;align-items:center;">
-                        <span style="font-weight:600">#{c['id']}: {esc(c['title'])}</span>
-                        {severity_badge(c['severity'])}
-                      </div>
-                      <div style="color:#4b5563;font-size:0.82rem;margin-top:4px;">
-                        📍 {esc(c['location'])} · {esc(T('rel_match'))}: <strong style="color:#1d4ed8">{int(r['score']*100)}%</strong> · {esc(r['reason'])}
-                      </div>
-                    </div>
-                    """, unsafe_allow_html=True)
+                if st.session_state["demo_mode"] or st.session_state["staff_authenticated"]:
+                    st.markdown(f"**{T('rel_hdr', n=len(related))}**")
+                    for r in related[:3]:
+                        c = r['complaint']
+                        st.markdown(f"""
+                        <div class="card card-{c['severity'].lower()}">
+                          <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span style="font-weight:600">#{c['id']}: {esc(c['title'])}</span>
+                            {severity_badge(c['severity'])}
+                          </div>
+                          <div style="color:#4b5563;font-size:0.82rem;margin-top:4px;">
+                            📍 {esc(c['location'])} · {esc(T('rel_match'))}: <strong style="color:#1e3a5f">{int(r['score']*100)}%</strong> · {esc(r['reason'])}
+                          </div>
+                        </div>
+                        """, unsafe_allow_html=True)
+                else:
+                    rel_note = (
+                        f"🔗 प्रणाली में {len(related)} संभावित संबंधित रिपोर्ट मिली हैं जिन्हें कर्मचारी समीक्षा के लिए चिह्नित किया गया है।"
+                        if lang == "hi"
+                        else f"🔗 {len(related)} potentially related report(s) were detected and flagged for internal staff review."
+                    )
+                    st.markdown(f'<div class="alert-info">{esc(rel_note)}</div>', unsafe_allow_html=True)
 
                 # Check semantic cluster match against active incidents
                 if not recurrence_match:
@@ -1270,96 +1377,264 @@ elif page == "Submit Complaint":
 # ══════════════════════════════════════════════════════════════════════════════
 elif page == "All Complaints":
     page_header(T("all_title"), T("all_sub"))
+    can_view_details = st.session_state["demo_mode"] or st.session_state["staff_authenticated"]
 
-    # Filters
-    st.session_state.setdefault("all_search_val", "")
-    st.session_state.setdefault("all_status_val", "All")
-    st.session_state.setdefault("all_cat_val", "All")
-    fc1, fc2, fc3 = st.columns([3, 2, 2])
-    with fc1:
-        search = st.text_input(
-            T("all_search"),
-            value=st.session_state["all_search_val"],
-            placeholder=T("all_search_ph"),
-            key=f"all_search_{lang}",
-        )
-    with fc2:
-        st_opts = ["All", "Open", "In Progress", "Resolved", "Closed"]
-        st_idx = st_opts.index(st.session_state["all_status_val"]) if st.session_state["all_status_val"] in st_opts else 0
-        status_filter = st.selectbox(
-            T("all_filter_status"),
-            st_opts,
-            index=st_idx,
-            format_func=lambda x, _l=lang: tr_status(x, _l),
-            key=f"all_status_{lang}",
-        )
-    with fc3:
-        c_opts = ["All"] + CATEGORIES
-        c_idx = c_opts.index(st.session_state["all_cat_val"]) if st.session_state["all_cat_val"] in c_opts else 0
-        cat_filter = st.selectbox(
-            T("all_filter_cat"),
-            c_opts,
-            index=c_idx,
-            format_func=lambda x, _l=lang: tr_category(x, _l),
-            key=f"all_cat_{lang}",
-        )
-    st.session_state["all_search_val"] = search
-    st.session_state["all_status_val"] = status_filter
-    st.session_state["all_cat_val"] = cat_filter
+    # Public Reference Number Lookup (safe, non-PII status summary)
+    with st.container(border=True):
+        st.markdown(f"**{T('ref_lookup_hdr')}**")
+        rc1, rc2 = st.columns([3, 1])
+        with rc1:
+            ref_query = st.text_input(
+                T("ref_lookup_hdr"),
+                placeholder=T("ref_lookup_ph"),
+                key="ref_lookup_input",
+                label_visibility="collapsed",
+            )
+        with rc2:
+            ref_btn = st.button(T("ref_lookup_btn"), key="ref_lookup_btn", width="stretch")
+        if ref_btn and ref_query.strip():
+            found = db.get_complaint_by_code(ref_query.strip())
+            if not found:
+                st.warning(T("ref_not_found"))
+            else:
+                f_team = found.get("assigned_department") or "Unassigned"
+                f_team_disp = T("unassigned_lbl") if f_team == "Unassigned" else f_team
+                f_area = ", ".join(p for p in [found.get("district"), found.get("state_ut")] if p) or found.get("location", "—")
+                st.markdown(f"""
+                <div class="card" style="margin-top:0.5rem;border-left:4px solid #1e3a5f;">
+                  <strong>{esc(found['complaint_code'])}</strong> &nbsp;·&nbsp; {status_badge(found['status'])}<br>
+                  <span style="font-size:0.88rem;color:#44403c;">
+                    🏷 {esc(tr_category(found['category'], lang))} &nbsp;|&nbsp;
+                    📍 {esc(f_area)} &nbsp;|&nbsp;
+                    🏢 <strong>{esc(T('all_dept'))}</strong> {esc(f_team_disp)}
+                  </span>
+                </div>
+                """, unsafe_allow_html=True)
 
-    complaints = db.get_all_complaints(
-        status_filter=status_filter,
-        category_filter=cat_filter,
-        search_query=search if search else None
-    )
-
-    st.markdown(f"<div style='color:#374151;font-size:0.88rem;margin-bottom:0.9rem'>{T('all_showing', n=len(complaints))}</div>", unsafe_allow_html=True)
-
-    if not complaints:
-        st.info(T("all_empty"))
+    if not can_view_details:
+        st.markdown(f'<div class="alert-info" style="margin-top:0.85rem;">{T("staff_locked_msg")}</div>', unsafe_allow_html=True)
     else:
-        for c in complaints:
-            code = c.get('complaint_code') or f"GRV-{c['id']:04d}"
-            dept = c.get('assigned_department') or sim.map_department(c['category'])
-            cluster_txt = T("all_cluster_fmt", id=c['incident_id'], title=c['incident_title']) if c.get('incident_id') else T("all_unassigned")
-            sev_ico = SEV_ICON.get(c['severity'], "•")
-            st_ico = STATUS_ICON.get(c['status'], "•")
-            sev_disp = tr_severity(c['severity'], lang)
-            st_disp = tr_status(c['status'], lang)
-            with st.expander(f"{code} — {c['title']}  |  {c['location']}  |  {T('all_sev_lbl')}: {sev_ico} {sev_disp}  |  {T('all_st_lbl')}: {st_ico} {st_disp}"):
-                col_a, col_b = st.columns([3, 1])
-                with col_a:
-                    if c.get('ai_summary'):
-                        st.markdown(f"**{T('all_ai_sum')}** {c['ai_summary']}")
-                    st.markdown(f"**{T('all_desc')}** {c['description']}")
-                    st.markdown(f"📍 **{T('all_loc')}** {c['location']}  |  🏷 **{T('all_cat_lbl')}** {tr_category(c['category'], lang)}  |  🏢 **{T('all_dept')}** {dept}")
-                    st.markdown(f"🔗 **{T('all_cluster')}** {cluster_txt}")
-                with col_b:
-                    st.markdown(
-                        f"<div style='margin-bottom:6px;'><strong>{esc(T('all_sev_lbl'))}:</strong> {severity_badge(c['severity'])}<br>"
-                        f"<strong>{esc(T('all_st_lbl'))}:</strong> {status_badge(c['status'])}</div>",
-                        unsafe_allow_html=True
-                    )
-                    st.caption(T("all_meta", code=code, date=c['created_at'][:10]))
+        # Admin Routing Rules Manager
+        with st.expander(T("route_mgr_hdr"), expanded=False):
+            st.markdown(f'<div style="font-size:0.86rem;color:#44403c;margin-bottom:0.75rem;">{T("route_mgr_desc")}</div>', unsafe_allow_html=True)
+            rr1, rr2, rr3, rr4 = st.columns([1.4, 1.5, 1.3, 1.6])
+            with rr1:
+                r_cat = st.selectbox(
+                    T("route_cat_lbl"),
+                    ["*"] + CATEGORIES,
+                    format_func=lambda x, _l=lang: t("route_all_opt", _l) if x == "*" else tr_category(x, _l),
+                    key="rr_cat",
+                )
+            with rr2:
+                r_state = st.selectbox(
+                    T("route_state_lbl"),
+                    ["*"] + routing.INDIA_STATES_UTS,
+                    format_func=lambda x, _l=lang: t("route_all_opt", _l) if x == "*" else x,
+                    key="rr_state",
+                )
+            with rr3:
+                r_dist = st.text_input(T("route_dist_lbl"), value="*", key="rr_dist")
+            with rr4:
+                r_team = st.text_input(T("route_team_lbl"), placeholder="e.g., District Water Works / IT Cell", key="rr_team")
+            if st.button(T("route_add_btn"), key="rr_add_btn"):
+                if not r_team.strip():
+                    st.error("Assigned team is required." if lang == "en" else "दल / विभाग का नाम अनिवार्य है।")
+                else:
+                    db.add_routing_rule(r_cat, r_state, r_dist.strip() or "*", r_team.strip())
+                    st.success("Routing rule saved!" if lang == "en" else "रूटिंग नियम सहेजा गया!")
+                    st.rerun()
 
-                    new_status = st.selectbox(
-                        T("all_upd_status"),
-                        ["Open", "In Progress", "Resolved", "Closed"],
-                        index=["Open", "In Progress", "Resolved", "Closed"].index(c['status']),
-                        format_func=lambda x: tr_status(x, lang),
-                        key=f"status_{c['id']}"
-                    )
-                    new_dept = st.text_input(
-                        T("all_upd_dept"),
-                        value=dept,
-                        key=f"dept_{c['id']}"
-                    )
-                    if st.button(T("all_save"), key=f"save_{c['id']}"):
-                        db.update_complaint_status(c['id'], new_status)
-                        if new_dept.strip() and new_dept.strip() != dept:
-                            db.update_complaint_department(c['id'], new_dept.strip())
-                        st.success(T("all_saved"))
-                        st.rerun()
+            existing_rules = db.get_routing_rules(active_only=False)
+            if not existing_rules:
+                st.info(T("route_empty"))
+            else:
+                for rule in existing_rules:
+                    rc_a, rc_b, rc_c = st.columns([4, 1, 1])
+                    with rc_a:
+                        st_lbl = "✅" if rule["active"] else "⏸"
+                        cat_d = T("route_all_opt") if rule["category"] == "*" else tr_category(rule["category"], lang)
+                        st_d = T("route_all_opt") if rule["state_ut"] == "*" else rule["state_ut"]
+                        dist_d = T("route_all_opt") if rule["district"] == "*" else rule["district"]
+                        st.markdown(f"{st_lbl} **{esc(cat_d)}** · {esc(st_d)} / {esc(dist_d)} → **{esc(rule['assigned_team'])}**")
+                    with rc_b:
+                        tgl_lbl = ("Disable" if rule["active"] else "Enable") if lang == "en" else ("रोकें" if rule["active"] else "सक्रिय करें")
+                        if st.button(tgl_lbl, key=f"rr_tgl_{rule['id']}"):
+                            db.toggle_routing_rule(rule["id"], not bool(rule["active"]))
+                            st.rerun()
+                    with rc_c:
+                        if st.button("🗑", key=f"rr_del_{rule['id']}"):
+                            db.delete_routing_rule(rule["id"])
+                            st.rerun()
+
+        # Filters (Search, State/UT, District, Category, Team, Severity, Status)
+        st.session_state.setdefault("all_search_val", "")
+        st.session_state.setdefault("all_status_val", "All")
+        st.session_state.setdefault("all_cat_val", "All")
+        st.session_state.setdefault("all_state_val", "All")
+        st.session_state.setdefault("all_district_val", "")
+        st.session_state.setdefault("all_team_val", "All")
+        st.session_state.setdefault("all_sev_val", "All")
+
+        fc1, fc2, fc3, fc4 = st.columns([2.4, 1.5, 1.5, 1.5])
+        with fc1:
+            search = st.text_input(
+                T("all_search"),
+                value=st.session_state["all_search_val"],
+                placeholder=T("all_search_ph"),
+                key=f"all_search_{lang}",
+            )
+        with fc2:
+            st_opts = ["All", "Open", "In Progress", "Resolved", "Closed"]
+            st_idx = st_opts.index(st.session_state["all_status_val"]) if st.session_state["all_status_val"] in st_opts else 0
+            status_filter = st.selectbox(
+                T("all_filter_status"),
+                st_opts,
+                index=st_idx,
+                format_func=lambda x, _l=lang: tr_status(x, _l),
+                key=f"all_status_{lang}",
+            )
+        with fc3:
+            c_opts = ["All"] + CATEGORIES
+            c_idx = c_opts.index(st.session_state["all_cat_val"]) if st.session_state["all_cat_val"] in c_opts else 0
+            cat_filter = st.selectbox(
+                T("all_filter_cat"),
+                c_opts,
+                index=c_idx,
+                format_func=lambda x, _l=lang: tr_category(x, _l),
+                key=f"all_cat_{lang}",
+            )
+        with fc4:
+            sev_opts = ["All"] + SEVERITIES
+            sev_idx = sev_opts.index(st.session_state["all_sev_val"]) if st.session_state["all_sev_val"] in sev_opts else 0
+            sev_filter = st.selectbox(
+                T("all_filter_sev"),
+                sev_opts,
+                index=sev_idx,
+                format_func=lambda x, _l=lang: tr_category("All", _l) if x == "All" else tr_severity(x, _l),
+                key=f"all_sev_{lang}",
+            )
+
+        fc5, fc6, fc7 = st.columns([2, 2, 2])
+        with fc5:
+            state_opts = ["All"] + routing.INDIA_STATES_UTS
+            s_idx = state_opts.index(st.session_state["all_state_val"]) if st.session_state["all_state_val"] in state_opts else 0
+            state_filter = st.selectbox(
+                T("all_filter_state"),
+                state_opts,
+                index=s_idx,
+                format_func=lambda x, _l=lang: tr_category("All", _l) if x == "All" else x,
+                key=f"all_state_{lang}",
+            )
+        with fc6:
+            district_filter = st.text_input(
+                T("all_filter_district"),
+                value=st.session_state["all_district_val"],
+                placeholder="e.g., Indore" if lang == "en" else "उदा., इंदौर",
+                key=f"all_district_{lang}",
+            )
+        with fc7:
+            existing_teams = sorted({
+                (c.get("assigned_department") or "Unassigned")
+                for c in db.get_all_complaints()
+                if (c.get("assigned_department") or "Unassigned") != "Unassigned"
+            })
+            team_opts = ["All", "Unassigned"] + existing_teams
+            t_idx = team_opts.index(st.session_state["all_team_val"]) if st.session_state["all_team_val"] in team_opts else 0
+            team_filter = st.selectbox(
+                T("all_filter_team"),
+                team_opts,
+                index=t_idx,
+                format_func=lambda x, _l=lang: tr_category("All", _l) if x == "All" else (t("unassigned_lbl", _l) if x == "Unassigned" else x),
+                key=f"all_team_{lang}",
+            )
+
+        st.session_state["all_search_val"] = search
+        st.session_state["all_status_val"] = status_filter
+        st.session_state["all_cat_val"] = cat_filter
+        st.session_state["all_sev_val"] = sev_filter
+        st.session_state["all_state_val"] = state_filter
+        st.session_state["all_district_val"] = district_filter
+        st.session_state["all_team_val"] = team_filter
+
+        complaints = db.get_all_complaints(
+            status_filter=status_filter,
+            category_filter=cat_filter,
+            search_query=search if search else None,
+            state_filter=state_filter,
+            district_filter=district_filter if district_filter.strip() else None,
+            team_filter=team_filter,
+            severity_filter=sev_filter,
+        )
+
+        st.markdown(f"<div style='color:#374151;font-size:0.88rem;margin-bottom:0.9rem'>{T('all_showing', n=len(complaints))}</div>", unsafe_allow_html=True)
+
+        if not complaints:
+            st.info(T("all_empty"))
+        else:
+            for c in complaints:
+                code = c.get('complaint_code') or f"GRV-{c['id']:04d}"
+                dept = c.get('assigned_department') or "Unassigned"
+                dept_disp = T("unassigned_lbl") if dept == "Unassigned" else dept
+                cluster_txt = T("all_cluster_fmt", id=c['incident_id'], title=c['incident_title']) if c.get('incident_id') else T("all_unassigned")
+                sev_ico = SEV_ICON.get(c['severity'], "•")
+                st_ico = STATUS_ICON.get(c['status'], "•")
+                sev_disp = tr_severity(c['severity'], lang)
+                st_disp = tr_status(c['status'], lang)
+                with st.expander(f"{code} — {c['title']}  |  {c['location']}  |  {T('all_sev_lbl')}: {sev_ico} {sev_disp}  |  {T('all_st_lbl')}: {st_ico} {st_disp}"):
+                    col_a, col_b = st.columns([3, 1.3])
+                    with col_a:
+                        if c.get('ai_summary'):
+                            st.markdown(f"**{T('all_ai_sum')}** {c['ai_summary']} *({T('ai_suggest_badge')})*")
+                        st.markdown(f"**{T('all_desc')}** {c['description']}")
+                        st.markdown(f"📍 **{T('all_loc')}** {c['location']}  |  🏷 **{T('all_cat_lbl')}** {tr_category(c['category'], lang)}  |  🏢 **{T('all_dept')}** {dept_disp}")
+                        st.markdown(f"🔗 **{T('all_cluster')}** {cluster_txt}")
+
+                        audit_rows = db.get_complaint_audit_log(c['id'])
+                        if audit_rows:
+                            with st.expander(T("audit_hdr")):
+                                for a in audit_rows:
+                                    st.caption(f"{a['changed_at'][:16].replace('T', ' ')} · **{a['changed_by']}** · {a['action_type']}: `{a['old_value'] or '—'}` → `{a['new_value']}`" + (f" ({a['note']})" if a.get('note') else ""))
+                    with col_b:
+                        st.markdown(
+                            f"<div style='margin-bottom:6px;'><strong>{esc(T('all_sev_lbl'))}:</strong> {severity_badge(c['severity'])}<br>"
+                            f"<strong>{esc(T('all_st_lbl'))}:</strong> {status_badge(c['status'])}</div>",
+                            unsafe_allow_html=True
+                        )
+                        st.caption(T("all_meta", code=code, date=c['created_at'][:10]))
+
+                        new_status = st.selectbox(
+                            T("all_upd_status"),
+                            ["Open", "In Progress", "Resolved", "Closed"],
+                            index=["Open", "In Progress", "Resolved", "Closed"].index(c['status']),
+                            format_func=lambda x, _l=lang: tr_status(x, _l),
+                            key=f"status_{c['id']}"
+                        )
+                        new_cat = st.selectbox(
+                            T("all_upd_cat"),
+                            CATEGORIES,
+                            index=CATEGORIES.index(c['category']) if c['category'] in CATEGORIES else 0,
+                            format_func=lambda x, _l=lang: tr_category(x, _l),
+                            key=f"cat_{c['id']}"
+                        )
+                        new_dept = st.text_input(
+                            T("all_upd_dept"),
+                            value=dept,
+                            key=f"dept_{c['id']}"
+                        )
+                        staff_note = st.text_input(
+                            T("all_upd_note"),
+                            value="",
+                            key=f"note_{c['id']}"
+                        )
+                        if st.button(T("all_save"), key=f"save_{c['id']}"):
+                            actor = "Demo Reviewer" if st.session_state["demo_mode"] else "Authorized Staff"
+                            db.update_complaint_status(c['id'], new_status, changed_by=actor, note=staff_note.strip())
+                            if new_cat != c['category']:
+                                db.update_complaint_category(c['id'], new_cat, changed_by=actor, note=staff_note.strip())
+                            if new_dept.strip() != dept:
+                                db.update_complaint_department(c['id'], new_dept.strip() or "Unassigned", changed_by=actor, note=staff_note.strip())
+                            st.success(T("all_saved"))
+                            st.rerun()
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1367,6 +1642,9 @@ elif page == "All Complaints":
 # ══════════════════════════════════════════════════════════════════════════════
 elif page == "Incidents":
     page_header(T("inc_title"), T("inc_sub"))
+    if not (st.session_state["demo_mode"] or st.session_state["staff_authenticated"]):
+        st.markdown(f'<div class="alert-info">{T("staff_locked_msg")}</div>', unsafe_allow_html=True)
+        st.stop()
     st.caption(T("inc_guide"))
 
     # Configurable similarity threshold + unlinked cluster scanner
@@ -1694,6 +1972,9 @@ elif page == "Incidents":
 # ══════════════════════════════════════════════════════════════════════════════
 elif page == "Insights":
     page_header(T("ins_title"), T("ins_sub"))
+    if not (st.session_state["demo_mode"] or st.session_state["staff_authenticated"]):
+        st.markdown(f'<div class="alert-info">{T("staff_locked_msg")}</div>', unsafe_allow_html=True)
+        st.stop()
     st.session_state.setdefault("insights_view_val", "rci")
     insights_view = st.radio(
         "Insights View",

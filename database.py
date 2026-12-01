@@ -4,10 +4,12 @@ SQLite schema and all data access functions.
 """
 import sqlite3
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 
-LIVE_DB_PATH = Path(__file__).parent / "grievanceiq.db"
+_CUSTOM_DB_ENV = os.environ.get("GRIEVANCEIQ_DB_PATH", "").strip()
+LIVE_DB_PATH = Path(_CUSTOM_DB_ENV) if _CUSTOM_DB_ENV else (Path(__file__).parent / "grievanceiq.db")
 DEMO_DB_PATH = Path(__file__).parent / "grievanceiq_demo.db"
 DB_PATH = LIVE_DB_PATH
 
@@ -31,16 +33,45 @@ def init_db():
         title               TEXT    NOT NULL,
         description         TEXT    NOT NULL,
         location            TEXT    NOT NULL,
+        state_ut            TEXT,
+        district            TEXT,
+        locality            TEXT,
+        pin_code            TEXT,
+        address_landmark    TEXT,
         category            TEXT    NOT NULL,
         severity            TEXT    NOT NULL CHECK(severity IN ('Low','Medium','High','Critical')),
         status              TEXT    NOT NULL DEFAULT 'Open'
                                 CHECK(status IN ('Open','In Progress','Resolved','Closed')),
         assigned_department TEXT,
+        routing_status      TEXT    NOT NULL DEFAULT 'Pending Review',
         ai_summary          TEXT,
         ai_analysis_json    TEXT,
         created_at          TEXT    NOT NULL,
         updated_at          TEXT    NOT NULL,
         incident_id         INTEGER REFERENCES incidents(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS routing_rules (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        category        TEXT    NOT NULL DEFAULT '*',
+        state_ut        TEXT    NOT NULL DEFAULT '*',
+        district        TEXT    NOT NULL DEFAULT '*',
+        assigned_team   TEXT    NOT NULL,
+        notes           TEXT,
+        active          INTEGER NOT NULL DEFAULT 1,
+        created_at      TEXT    NOT NULL,
+        updated_at      TEXT    NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS complaint_audit_log (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        complaint_id    INTEGER NOT NULL REFERENCES complaints(id),
+        changed_by      TEXT    NOT NULL DEFAULT 'System',
+        action_type     TEXT    NOT NULL,
+        old_value       TEXT,
+        new_value       TEXT,
+        note            TEXT,
+        changed_at      TEXT    NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS incidents (
@@ -100,6 +131,12 @@ def init_db():
         "ALTER TABLE complaints ADD COLUMN assigned_department TEXT",
         "ALTER TABLE complaints ADD COLUMN ai_summary TEXT",
         "ALTER TABLE complaints ADD COLUMN ai_analysis_json TEXT",
+        "ALTER TABLE complaints ADD COLUMN state_ut TEXT",
+        "ALTER TABLE complaints ADD COLUMN district TEXT",
+        "ALTER TABLE complaints ADD COLUMN locality TEXT",
+        "ALTER TABLE complaints ADD COLUMN pin_code TEXT",
+        "ALTER TABLE complaints ADD COLUMN address_landmark TEXT",
+        "ALTER TABLE complaints ADD COLUMN routing_status TEXT NOT NULL DEFAULT 'Pending Review'",
         "ALTER TABLE incidents ADD COLUMN confirmed INTEGER NOT NULL DEFAULT 0",
     ]:
         try:
@@ -175,21 +212,30 @@ def find_duplicate_complaint(title, description, location):
 
 
 def insert_complaint(title, description, location, category, severity,
-                     assigned_department=None, ai_summary=None, ai_analysis=None):
+                     assigned_department=None, ai_summary=None, ai_analysis=None,
+                     state_ut=None, district=None, locality=None, pin_code=None,
+                     address_landmark=None, routing_status=None):
     now = datetime.utcnow().isoformat()
     ai_json = json.dumps(ai_analysis) if isinstance(ai_analysis, dict) else ai_analysis
+    r_status = routing_status or ("Routed" if (assigned_department and assigned_department != "Unassigned") else "Pending Review")
     conn = get_conn()
     cur = conn.cursor()
     cur.execute("""
-        INSERT INTO complaints (title, description, location, category, severity,
-                                status, assigned_department, ai_summary, ai_analysis_json,
-                                created_at, updated_at)
-        VALUES (?,?,?,?,?,'Open',?,?,?,?,?)
-    """, (title, description, location, category, severity,
-          assigned_department, ai_summary, ai_json, now, now))
+        INSERT INTO complaints (title, description, location, state_ut, district,
+                                locality, pin_code, address_landmark, category, severity,
+                                status, assigned_department, routing_status, ai_summary,
+                                ai_analysis_json, created_at, updated_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,'Open',?,?,?,?,?,?)
+    """, (title, description, location, state_ut, district, locality, pin_code,
+          address_landmark, category, severity, assigned_department, r_status,
+          ai_summary, ai_json, now, now))
     cid = cur.lastrowid
     code = f"GRV-{cid:04d}"
     cur.execute("UPDATE complaints SET complaint_code=? WHERE id=?", (code, cid))
+    cur.execute("""
+        INSERT INTO complaint_audit_log (complaint_id, changed_by, action_type, old_value, new_value, note, changed_at)
+        VALUES (?,?,?,?,?,?,?)
+    """, (cid, "Intake", "Created", "", f"Status: Open · Team: {assigned_department or 'Unassigned'}", r_status, now))
     conn.commit()
     conn.close()
     return cid
@@ -207,7 +253,15 @@ def update_complaint_ai_analysis(cid, analysis_dict):
     conn.close()
 
 
-def get_all_complaints(status_filter=None, category_filter=None, search_query=None):
+def get_all_complaints(
+    status_filter=None,
+    category_filter=None,
+    search_query=None,
+    state_filter=None,
+    district_filter=None,
+    team_filter=None,
+    severity_filter=None,
+):
     conn = get_conn()
     cur = conn.cursor()
     q = "SELECT c.*, i.title as incident_title, i.status as incident_status FROM complaints c LEFT JOIN incidents i ON c.incident_id = i.id WHERE 1=1"
@@ -218,20 +272,80 @@ def get_all_complaints(status_filter=None, category_filter=None, search_query=No
     if category_filter and category_filter != "All":
         q += " AND c.category = ?"
         params.append(category_filter)
+    if severity_filter and severity_filter != "All":
+        q += " AND c.severity = ?"
+        params.append(severity_filter)
+    if state_filter and state_filter != "All":
+        q += " AND c.state_ut = ?"
+        params.append(state_filter)
+    if district_filter and district_filter != "All":
+        q += " AND lower(coalesce(c.district,'')) LIKE ?"
+        params.append(f"%{district_filter.strip().lower()}%")
+    if team_filter and team_filter != "All":
+        if team_filter == "Unassigned":
+            q += " AND (c.assigned_department IS NULL OR c.assigned_department = '' OR c.assigned_department = 'Unassigned')"
+        else:
+            q += " AND c.assigned_department = ?"
+            params.append(team_filter)
     if search_query:
-        q += " AND (c.title LIKE ? OR c.description LIKE ? OR c.location LIKE ? OR c.complaint_code LIKE ? OR c.assigned_department LIKE ?)"
-        params += [f"%{search_query}%"] * 5
+        q += " AND (c.title LIKE ? OR c.description LIKE ? OR c.location LIKE ? OR c.complaint_code LIKE ? OR c.assigned_department LIKE ? OR coalesce(c.state_ut,'') LIKE ? OR coalesce(c.district,'') LIKE ? OR coalesce(c.pin_code,'') LIKE ?)"
+        params += [f"%{search_query}%"] * 8
     q += " ORDER BY c.created_at DESC"
     rows = cur.execute(q, params).fetchall()
     conn.close()
     return [dict(r) for r in rows]
 
 
-def update_complaint_department(cid, department):
+def get_complaint_by_code(code: str):
+    if not code or not code.strip():
+        return None
+    norm_code = code.strip().upper()
+    conn = get_conn()
+    row = conn.execute(
+        "SELECT * FROM complaints WHERE upper(complaint_code)=?",
+        (norm_code,),
+    ).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def update_complaint_department(cid, department, changed_by="Staff", note=""):
     now = datetime.utcnow().isoformat()
     conn = get_conn()
-    conn.execute("UPDATE complaints SET assigned_department=?, updated_at=? WHERE id=?",
-                 (department, now, cid))
+    prev = conn.execute("SELECT assigned_department FROM complaints WHERE id=?", (cid,)).fetchone()
+    old_val = prev[0] if prev else None
+    new_team = (department or "").strip() or "Unassigned"
+    r_status = "Routed" if new_team != "Unassigned" else "Pending Review"
+    conn.execute(
+        "UPDATE complaints SET assigned_department=?, routing_status=?, updated_at=? WHERE id=?",
+        (new_team, r_status, now, cid),
+    )
+    if (old_val or "") != new_team:
+        conn.execute(
+            """
+            INSERT INTO complaint_audit_log (complaint_id, changed_by, action_type, old_value, new_value, note, changed_at)
+            VALUES (?,?,?,?,?,?,?)
+            """,
+            (cid, changed_by, "Assignment", old_val or "Unassigned", new_team, note, now),
+        )
+    conn.commit()
+    conn.close()
+
+
+def update_complaint_category(cid, category, changed_by="Staff", note=""):
+    now = datetime.utcnow().isoformat()
+    conn = get_conn()
+    prev = conn.execute("SELECT category FROM complaints WHERE id=?", (cid,)).fetchone()
+    old_val = prev[0] if prev else None
+    conn.execute("UPDATE complaints SET category=?, updated_at=? WHERE id=?", (category, now, cid))
+    if old_val != category:
+        conn.execute(
+            """
+            INSERT INTO complaint_audit_log (complaint_id, changed_by, action_type, old_value, new_value, note, changed_at)
+            VALUES (?,?,?,?,?,?,?)
+            """,
+            (cid, changed_by, "Category Correction", old_val or "", category, note, now),
+        )
     conn.commit()
     conn.close()
 
@@ -243,10 +357,83 @@ def get_complaint(cid):
     return dict(row) if row else None
 
 
-def update_complaint_status(cid, status):
+def update_complaint_status(cid, status, changed_by="Staff", note=""):
     now = datetime.utcnow().isoformat()
     conn = get_conn()
+    prev = conn.execute("SELECT status FROM complaints WHERE id=?", (cid,)).fetchone()
+    old_val = prev[0] if prev else None
     conn.execute("UPDATE complaints SET status=?, updated_at=? WHERE id=?", (status, now, cid))
+    if old_val != status:
+        conn.execute(
+            """
+            INSERT INTO complaint_audit_log (complaint_id, changed_by, action_type, old_value, new_value, note, changed_at)
+            VALUES (?,?,?,?,?,?,?)
+            """,
+            (cid, changed_by, "Status Change", old_val or "", status, note, now),
+        )
+    conn.commit()
+    conn.close()
+
+
+def get_complaint_audit_log(cid):
+    conn = get_conn()
+    rows = conn.execute(
+        "SELECT * FROM complaint_audit_log WHERE complaint_id=? ORDER BY changed_at DESC, id DESC",
+        (cid,),
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+# ── Configurable Routing Rules ────────────────────────────────────────────────
+
+def get_routing_rules(active_only=False):
+    conn = get_conn()
+    q = "SELECT * FROM routing_rules"
+    if active_only:
+        q += " WHERE active = 1"
+    q += " ORDER BY id DESC"
+    rows = conn.execute(q).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def add_routing_rule(category, state_ut, district, assigned_team, notes=""):
+    now = datetime.utcnow().isoformat()
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(
+        """
+        INSERT INTO routing_rules (category, state_ut, district, assigned_team, notes, active, created_at, updated_at)
+        VALUES (?,?,?,?,?,1,?,?)
+        """,
+        (
+            (category or "*").strip() or "*",
+            (state_ut or "*").strip() or "*",
+            (district or "*").strip() or "*",
+            assigned_team.strip(),
+            (notes or "").strip(),
+            now,
+            now,
+        ),
+    )
+    rid = cur.lastrowid
+    conn.commit()
+    conn.close()
+    return rid
+
+
+def toggle_routing_rule(rule_id, active: bool):
+    now = datetime.utcnow().isoformat()
+    conn = get_conn()
+    conn.execute("UPDATE routing_rules SET active=?, updated_at=? WHERE id=?", (1 if active else 0, now, rule_id))
+    conn.commit()
+    conn.close()
+
+
+def delete_routing_rule(rule_id):
+    conn = get_conn()
+    conn.execute("DELETE FROM routing_rules WHERE id=?", (rule_id,))
     conn.commit()
     conn.close()
 
@@ -584,6 +771,9 @@ def get_dashboard_metrics():
     metrics['reopened_incidents'] = conn.execute("SELECT COUNT(*) FROM incidents WHERE status='Reopened'").fetchone()[0]
     metrics['recurrences'] = conn.execute("SELECT COUNT(*) FROM incidents WHERE status='Recurrence'").fetchone()[0]
     metrics['resolved_incidents'] = conn.execute("SELECT COUNT(*) FROM incidents WHERE status='Resolved'").fetchone()[0]
+    metrics['unassigned_complaints'] = conn.execute(
+        "SELECT COUNT(*) FROM complaints WHERE status IN ('Open','In Progress') AND (assigned_department IS NULL OR assigned_department='' OR assigned_department='Unassigned')"
+    ).fetchone()[0]
 
     rows = conn.execute("""
         SELECT category, COUNT(*) as cnt FROM complaints GROUP BY category ORDER BY cnt DESC

@@ -176,6 +176,56 @@ class GrievanceIQAuditTests(unittest.TestCase):
         self.assertEqual(db.get_incident(iid)["status"], "Reopened")
         self.assertEqual(db.get_resolution_history(iid)[0]["followup_status"], "Reopened")
 
+    def test_11_india_location_and_routing_rules(self):
+        import routing
+        self.assertTrue(routing.validate_pin_code("452001"))
+        self.assertTrue(routing.validate_pin_code(""))
+        self.assertFalse(routing.validate_pin_code("012345"))
+        self.assertFalse(routing.validate_pin_code("4520"))
+
+        # Unmatched route must stay Unassigned (Pending Review)
+        unmatched = routing.resolve_route("Plumbing", "Maharashtra", "Pune")
+        self.assertFalse(unmatched["matched"])
+        self.assertEqual(unmatched["assigned_team"], "Unassigned")
+        self.assertEqual(unmatched["routing_status"], "Pending Review")
+
+        # Specific rule overrides wildcard rule
+        db.add_routing_rule("Plumbing", "Maharashtra", "*", "State Water Desk")
+        db.add_routing_rule("Plumbing", "Maharashtra", "Pune", "Pune Municipal Water Team")
+        matched = routing.resolve_route("Plumbing", "Maharashtra", "Pune")
+        self.assertTrue(matched["matched"])
+        self.assertEqual(matched["assigned_team"], "Pune Municipal Water Team")
+        self.assertEqual(matched["routing_status"], "Routed")
+
+    def test_12_staff_audit_log_and_reference_lookup(self):
+        import routing
+        loc = routing.format_india_location("Madhya Pradesh", "Indore", "Vijay Nagar", "452010")
+        cid = db.insert_complaint(
+            "Streetlight outage in Vijay Nagar",
+            "Multiple streetlights near Square 2 have been off for 3 nights.",
+            loc,
+            "Electrical",
+            "High",
+            assigned_department="Unassigned",
+            state_ut="Madhya Pradesh",
+            district="Indore",
+            locality="Vijay Nagar",
+            pin_code="452010",
+            routing_status="Pending Review",
+        )
+        c = db.get_complaint_by_code(f"GRV-{cid:04d}")
+        self.assertIsNotNone(c)
+        self.assertEqual(c["state_ut"], "Madhya Pradesh")
+        self.assertEqual(c["district"], "Indore")
+
+        db.update_complaint_department(cid, "Indore Electrical Division", changed_by="Admin", note="Assigned after review")
+        db.update_complaint_status(cid, "In Progress", changed_by="Admin", note="Crew dispatched")
+        logs = db.get_complaint_audit_log(cid)
+        self.assertGreaterEqual(len(logs), 3)
+        actions = [l["action_type"] for l in logs]
+        self.assertIn("Assignment", actions)
+        self.assertIn("Status Change", actions)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

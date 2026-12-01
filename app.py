@@ -36,111 +36,177 @@ if st.session_state.get("_initialized_db") != str(db.DB_PATH):
     db.init_db()
     st.session_state["_initialized_db"] = str(db.DB_PATH)
 
-# ── Custom CSS ─────────────────────────────────────────────────────────────────
+# ── Custom CSS (Calm Service-Operations Design System) ─────────────────────────
 st.markdown("""
 <style>
-/* ---- Base ---- */
+/* ---- Base & Typography ---- */
 html, body, [data-testid="stAppViewContainer"] {
-    background-color: #0f1117;
+    background-color: #0b1120;
     color: #e2e8f0;
+    font-size: 15px;
+    line-height: 1.55;
 }
 [data-testid="stSidebar"] {
-    background-color: #111827;
+    background-color: #0f172a;
     border-right: 1px solid #1e293b;
 }
 [data-testid="stSidebar"] .stRadio label {
-    color: #94a3b8 !important;
-    font-size: 0.95rem;
-    padding: 4px 0;
+    color: #cbd5e1 !important;
+    font-size: 0.94rem;
+    font-weight: 500;
+    padding: 5px 4px;
 }
+
+/* ---- Keyboard Focus Accessibility ---- */
+button:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid #60a5fa !important;
+    outline-offset: 2px !important;
+}
+
+/* ---- Page Header & Orientation ---- */
+.page-header {
+    border-bottom: 1px solid #1e293b;
+    padding-bottom: 0.85rem;
+    margin-bottom: 1.25rem;
+}
+.page-title {
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: #f8fafc;
+    margin: 0;
+    letter-spacing: -0.01em;
+}
+.page-subtitle {
+    color: #cbd5e1;
+    font-size: 0.93rem;
+    margin-top: 0.3rem;
+}
+
+/* ---- Workflow Strip ---- */
+.workflow-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+.workflow-step {
+    background: #131c31;
+    border: 1px solid #26334d;
+    border-radius: 8px;
+    padding: 0.75rem 0.95rem;
+}
+.workflow-step-num {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #93c5fd;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+.workflow-step-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #f1f5f9;
+    margin-top: 2px;
+}
+.workflow-step-desc {
+    font-size: 0.8rem;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+
 /* ---- Cards ---- */
 .card {
-    background: #1e293b;
-    border: 1px solid #334155;
+    background: #162033;
+    border: 1px solid #293548;
     border-radius: 10px;
-    padding: 1.2rem 1.4rem;
-    margin-bottom: 1rem;
+    padding: 1.1rem 1.3rem;
+    margin-bottom: 0.9rem;
 }
 .card-critical { border-left: 4px solid #ef4444; }
 .card-high     { border-left: 4px solid #f97316; }
 .card-medium   { border-left: 4px solid #eab308; }
 .card-low      { border-left: 4px solid #22c55e; }
-/* ---- Badges ---- */
+
+/* ---- Badges (Accessible Contrast + Icons) ---- */
 .badge {
     display: inline-block;
-    padding: 2px 10px;
-    border-radius: 20px;
-    font-size: 0.75rem;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 0.76rem;
     font-weight: 600;
     margin-right: 4px;
+    border: 1px solid transparent;
 }
-.badge-critical { background:#7f1d1d; color:#fca5a5; }
-.badge-high     { background:#7c2d12; color:#fdba74; }
-.badge-medium   { background:#713f12; color:#fde047; }
-.badge-low      { background:#14532d; color:#86efac; }
-.badge-open     { background:#1e3a5f; color:#93c5fd; }
-.badge-resolved { background:#14532d; color:#86efac; }
-.badge-active   { background:#1e3a5f; color:#93c5fd; }
-.badge-recurrence { background:#4c1d95; color:#c4b5fd; }
-.badge-inprogress { background:#1c3a4a; color:#67e8f9; }
-.badge-investigating { background:#1e40af; color:#bfdbfe; }
-.badge-reopened { background:#7c2d12; color:#fed7aa; }
+.badge-critical      { background:#450a0a; color:#fecaca; border-color:#991b1b; }
+.badge-high          { background:#431407; color:#fed7aa; border-color:#9a3412; }
+.badge-medium        { background:#422006; color:#fef08a; border-color:#854d0e; }
+.badge-low           { background:#052e16; color:#bbf7d0; border-color:#166534; }
+.badge-open          { background:#172554; color:#bfdbfe; border-color:#1d4ed8; }
+.badge-resolved      { background:#052e16; color:#bbf7d0; border-color:#166534; }
+.badge-closed        { background:#1e293b; color:#cbd5e1; border-color:#475569; }
+.badge-active        { background:#172554; color:#bfdbfe; border-color:#1d4ed8; }
+.badge-recurrence    { background:#2e1065; color:#ddd6fe; border-color:#6d28d9; }
+.badge-inprogress    { background:#083344; color:#a5f3fc; border-color:#0e7490; }
+.badge-investigating { background:#1e3a8a; color:#dbeafe; border-color:#2563eb; }
+.badge-reopened      { background:#431407; color:#fed7aa; border-color:#c2410c; }
 
-/* ---- Warning box ---- */
+/* ---- Recurrence Warning Box ---- */
 .recurrence-warning {
-    background: linear-gradient(135deg, #2d1b4e 0%, #1e1035 100%);
-    border: 2px solid #7c3aed;
-    border-radius: 10px;
-    padding: 1.2rem;
-    margin: 1rem 0;
+    background: #1e1633;
+    border: 1px solid #7c3aed;
+    border-left: 4px solid #a855f7;
+    border-radius: 8px;
+    padding: 1.1rem 1.25rem;
+    margin: 0.9rem 0;
 }
-.recurrence-warning h4 { color: #c4b5fd; margin: 0 0 0.5rem 0; }
+.recurrence-warning h4 { color: #e9d5ff; margin: 0 0 0.4rem 0; font-size: 1rem; }
 
-/* ---- Metric tiles ---- */
+/* ---- Metric Tiles ---- */
 .metric-tile {
-    background: #1e293b;
-    border: 1px solid #334155;
+    background: #162033;
+    border: 1px solid #293548;
     border-radius: 10px;
-    padding: 1.2rem;
+    padding: 1rem 0.75rem;
     text-align: center;
 }
-.metric-value { font-size: 2.2rem; font-weight: 700; color: #60a5fa; }
-.metric-label { font-size: 0.8rem; color: #94a3b8; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.08em; }
+.metric-value { font-size: 1.95rem; font-weight: 700; color: #60a5fa; line-height: 1.2; }
+.metric-label { font-size: 0.75rem; color: #cbd5e1; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
 
-/* ---- Confidence bar ---- */
-.conf-bar-wrap { background:#1e293b; border-radius:4px; height:8px; overflow:hidden; margin: 4px 0; }
+/* ---- Confidence Bar ---- */
+.conf-bar-wrap { background:#0f172a; border: 1px solid #334155; border-radius:4px; height:8px; overflow:hidden; margin: 4px 0; }
 .conf-bar { height:8px; border-radius:4px; }
 
-/* ---- Section headers ---- */
+/* ---- Section Headers ---- */
 .section-header {
-    font-size: 1.1rem;
+    font-size: 0.95rem;
     font-weight: 700;
-    color: #60a5fa;
+    color: #93c5fd;
     border-bottom: 1px solid #1e293b;
     padding-bottom: 0.4rem;
-    margin-bottom: 1rem;
+    margin-bottom: 0.85rem;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
 }
-/* ---- Hide streamlit branding ---- */
+/* ---- Hide Streamlit Chrome ---- */
 #MainMenu, footer, header { visibility: hidden; }
 div[data-testid="stDecoration"] { display: none; }
 
 /* ---- Buttons ---- */
 .stButton > button {
     background-color: #1d4ed8;
-    color: white;
-    border: none;
+    color: #f8fafc;
+    border: 1px solid #2563eb;
     border-radius: 6px;
-    padding: 0.4rem 1.2rem;
+    padding: 0.45rem 1.1rem;
     font-weight: 600;
 }
-.stButton > button:hover { background-color: #2563eb; }
+.stButton > button:hover { background-color: #2563eb; border-color: #3b82f6; }
 
-/* ---- Alert box ---- */
-.alert-info { background:#0f2941; border-left:4px solid #3b82f6; padding:0.8rem 1rem; border-radius:6px; margin:0.5rem 0; }
-.alert-warn { background:#2d1f00; border-left:4px solid #f59e0b; padding:0.8rem 1rem; border-radius:6px; margin:0.5rem 0; }
-.alert-success { background:#052e16; border-left:4px solid #22c55e; padding:0.8rem 1rem; border-radius:6px; margin:0.5rem 0; }
+/* ---- Alert Boxes ---- */
+.alert-info    { background:#0f233a; border:1px solid #1e3a8a; border-left:4px solid #3b82f6; padding:0.8rem 1rem; border-radius:6px; margin:0.5rem 0; color:#e2e8f0; }
+.alert-warn    { background:#271a04; border:1px solid #78350f; border-left:4px solid #f59e0b; padding:0.8rem 1rem; border-radius:6px; margin:0.5rem 0; color:#fef3c7; }
+.alert-success { background:#062814; border:1px solid #166534; border-left:4px solid #22c55e; padding:0.8rem 1rem; border-radius:6px; margin:0.5rem 0; color:#dcfce7; }
 
 /* ---- Resolution Memory Timeline ---- */
 .timeline {
@@ -152,7 +218,7 @@ div[data-testid="stDecoration"] { display: none; }
 .timeline-item {
     position: relative;
     margin-bottom: 0.9rem;
-    background: #162032;
+    background: #131c31;
     border: 1px solid #293548;
     border-radius: 8px;
     padding: 0.75rem 1rem;
@@ -164,20 +230,21 @@ div[data-testid="stDecoration"] { display: none; }
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    border: 2px solid #0f1117;
+    border: 2px solid #0b1120;
 }
 .dot-created    { background: #3b82f6; }
 .dot-resolved   { background: #22c55e; }
 .dot-failed     { background: #f97316; }
 .dot-recurrence { background: #a855f7; }
-.timeline-date  { font-size: 0.78rem; color: #94a3b8; font-weight: 600; }
-.timeline-title { font-size: 0.9rem; font-weight: 700; color: #e2e8f0; margin-top: 2px; }
-.timeline-body  { font-size: 0.85rem; color: #cbd5e1; margin-top: 4px; }
+.timeline-date  { font-size: 0.78rem; color: #cbd5e1; font-weight: 600; }
+.timeline-title { font-size: 0.92rem; font-weight: 700; color: #f8fafc; margin-top: 2px; }
+.timeline-body  { font-size: 0.86rem; color: #e2e8f0; margin-top: 4px; }
 .timeline-note  { font-size: 0.82rem; color: #cbd5e1; margin-top: 4px; }
 
 @media (max-width: 768px) {
-    .metric-tile { padding: 0.8rem; margin-bottom: 0.5rem; }
-    .metric-value { font-size: 1.6rem; }
+    .workflow-strip { grid-template-columns: 1fr; }
+    .metric-tile { padding: 0.75rem; margin-bottom: 0.5rem; }
+    .metric-value { font-size: 1.55rem; }
     .card { padding: 0.9rem 1rem; }
 }
 </style>
@@ -230,6 +297,16 @@ def status_badge(status):
     cls = status.lower().replace(" ", "")
     ico = STATUS_ICON.get(status, "•")
     return f'<span class="badge badge-{cls}">{ico} {esc(status)}</span>'
+
+
+def page_header(title, subtitle):
+    """Consistent, semantic page header with plain-language orientation."""
+    st.markdown(f"""
+    <div class="page-header">
+      <h1 class="page-title">{title}</h1>
+      <div class="page-subtitle">{subtitle}</div>
+    </div>
+    """, unsafe_allow_html=True)
 
 
 def metric_tile(value, label, color="#60a5fa"):
@@ -452,9 +529,9 @@ with st.sidebar:
 # ── Prominent Demo Mode Banner ─────────────────────────────────────────────────
 if st.session_state["demo_mode"]:
     st.markdown("""
-    <div style="background:linear-gradient(90deg,#312e81,#1e1b4b);border:1px solid #6366f1;border-radius:8px;padding:0.65rem 1rem;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center;">
-      <span style="color:#e0e7ff;font-size:0.88rem;">
-        🎬 <strong>DEMO MODE ACTIVE</strong> — Exploring isolated 30-complaint campus sample dataset. Your real database (<code>grievanceiq.db</code>) is completely untouched.
+    <div style="background:#172554;border:1px solid #3b82f6;border-left:4px solid #60a5fa;border-radius:8px;padding:0.75rem 1rem;margin-bottom:1.1rem;">
+      <span style="color:#eff6ff;font-size:0.9rem;">
+        🎬 <strong>DEMO MODE ACTIVE (Sample Data Only)</strong> — Viewing an isolated 30-complaint campus sample dataset (<code>grievanceiq_demo.db</code>). Real operational records are stored separately and remain untouched.
       </span>
     </div>
     """, unsafe_allow_html=True)
@@ -464,14 +541,32 @@ if st.session_state["demo_mode"]:
 # PAGE: DASHBOARD
 # ══════════════════════════════════════════════════════════════════════════════
 if page == "📊 Dashboard":
+    page_header(
+        "📊 Operational Dashboard",
+        "<strong>GrievanceIQ</strong> — <em>\"We don't just close complaints. We close the causes behind them.\"</em> "
+        "Track campus complaints, grouped incidents, and recurring issues in one place."
+    )
+
     st.markdown("""
-    <div style="margin-bottom:1.2rem;">
-      <h2 style="margin:0;">📊 Operational Dashboard</h2>
-      <div style="color:#94a3b8;font-size:0.9rem;margin-top:2px;">
-        <strong>GrievanceIQ</strong> — <em>"We don't just close complaints. We close the causes behind them."</em>
+    <div class="workflow-strip">
+      <div class="workflow-step">
+        <div class="workflow-step-num">Step 1 · Intake & Grouping</div>
+        <div class="workflow-step-title">Submit & Cluster Complaints</div>
+        <div class="workflow-step-desc">Individual complaints are analyzed and grouped by semantic similarity, location, and category.</div>
+      </div>
+      <div class="workflow-step">
+        <div class="workflow-step-num">Step 2 · Investigation</div>
+        <div class="workflow-step-title">Review Probable Root Causes</div>
+        <div class="workflow-step-desc">AI hypotheses are separated from verified database evidence so teams inspect the right cause.</div>
+      </div>
+      <div class="workflow-step">
+        <div class="workflow-step-num">Step 3 · Resolution Memory</div>
+        <div class="workflow-step-title">Detect & Prevent Recurrence</div>
+        <div class="workflow-step-desc">Past fixes are remembered. If similar complaints return, GrievanceIQ flags the recurrence.</div>
       </div>
     </div>
     """, unsafe_allow_html=True)
+
     metrics = db.get_dashboard_metrics()
 
     # Top KPI tiles
@@ -509,37 +604,39 @@ if page == "📊 Dashboard":
         c1, c2 = st.columns(2)
 
         with c1:
-            st.markdown('<div class="section-header">Complaints by Category</div>', unsafe_allow_html=True)
+            st.markdown('<div class="section-header">Complaints by Category (All Time)</div>', unsafe_allow_html=True)
             if metrics['by_category']:
                 df_cat = pd.DataFrame(metrics['by_category'])
                 fig = px.bar(df_cat, x='cnt', y='category', orientation='h',
                              color='cnt', color_continuous_scale='Blues',
-                             labels={'cnt': 'Count', 'category': ''})
+                             labels={'cnt': 'Complaints', 'category': 'Category'})
                 fig.update_layout(
                     paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                    font_color='#94a3b8', showlegend=False, coloraxis_showscale=False,
+                    font_color='#cbd5e1', showlegend=False, coloraxis_showscale=False,
                     margin=dict(l=0, r=0, t=10, b=0), height=280,
-                    xaxis=dict(gridcolor='#1e293b'), yaxis=dict(gridcolor='#1e293b')
+                    xaxis=dict(title='Number of complaints', gridcolor='#1e293b'),
+                    yaxis=dict(title='', gridcolor='#1e293b')
                 )
                 st.plotly_chart(fig, width="stretch")
             else:
                 st.info("No category data yet.")
 
         with c2:
-            st.markdown('<div class="section-header">Severity Distribution</div>', unsafe_allow_html=True)
+            st.markdown('<div class="section-header">Severity Distribution (% of Total)</div>', unsafe_allow_html=True)
             if metrics['by_severity']:
                 df_sev = pd.DataFrame(metrics['by_severity'])
                 colors = [SEV_COLOR.get(s, '#94a3b8') for s in df_sev['severity']]
+                labels_with_ico = [f"{SEV_ICON.get(s, '')} {s}" for s in df_sev['severity']]
                 fig2 = go.Figure(go.Pie(
-                    labels=df_sev['severity'], values=df_sev['cnt'],
+                    labels=labels_with_ico, values=df_sev['cnt'],
                     hole=0.55, marker_colors=colors,
                     textinfo='label+percent', textfont_size=12,
                 ))
                 fig2.update_layout(
-                    paper_bgcolor='rgba(0,0,0,0)', font_color='#94a3b8',
+                    paper_bgcolor='rgba(0,0,0,0)', font_color='#cbd5e1',
                     margin=dict(l=0, r=0, t=10, b=0), height=280,
                     showlegend=True,
-                    legend=dict(font=dict(color='#94a3b8'), bgcolor='rgba(0,0,0,0)')
+                    legend=dict(font=dict(color='#cbd5e1'), bgcolor='rgba(0,0,0,0)')
                 )
                 st.plotly_chart(fig2, width="stretch")
             else:
@@ -549,25 +646,25 @@ if page == "📊 Dashboard":
         c3, c4 = st.columns(2)
 
         with c3:
-            st.markdown('<div class="section-header">Top Affected Locations</div>', unsafe_allow_html=True)
+            st.markdown('<div class="section-header">Top Affected Locations (Top 8)</div>', unsafe_allow_html=True)
             if metrics['by_location']:
                 df_loc = pd.DataFrame(metrics['by_location'])
                 fig3 = px.bar(df_loc, x='location', y='cnt',
                               color='cnt', color_continuous_scale='Oranges',
-                              labels={'cnt': 'Complaints', 'location': ''})
+                              labels={'cnt': 'Complaints', 'location': 'Location'})
                 fig3.update_layout(
                     paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                    font_color='#94a3b8', showlegend=False, coloraxis_showscale=False,
+                    font_color='#cbd5e1', showlegend=False, coloraxis_showscale=False,
                     margin=dict(l=0, r=0, t=10, b=0), height=260,
-                    xaxis=dict(gridcolor='#1e293b', tickangle=-30),
-                    yaxis=dict(gridcolor='#1e293b')
+                    xaxis=dict(title='', gridcolor='#1e293b', tickangle=-30),
+                    yaxis=dict(title='Complaints', gridcolor='#1e293b')
                 )
                 st.plotly_chart(fig3, width="stretch")
             else:
                 st.info("No location data yet.")
 
         with c4:
-            st.markdown('<div class="section-header">Complaint Volume (Last 14 Days)</div>', unsafe_allow_html=True)
+            st.markdown('<div class="section-header">Daily Complaint Volume (Last 14 Days)</div>', unsafe_allow_html=True)
             if metrics['trend']:
                 df_trend = pd.DataFrame(metrics['trend'])
                 fig4 = go.Figure(go.Scatter(
@@ -579,22 +676,23 @@ if page == "📊 Dashboard":
                 ))
                 fig4.update_layout(
                     paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                    font_color='#94a3b8', showlegend=False,
+                    font_color='#cbd5e1', showlegend=False,
                     margin=dict(l=0, r=0, t=10, b=0), height=260,
-                    xaxis=dict(gridcolor='#1e293b'), yaxis=dict(gridcolor='#1e293b')
+                    xaxis=dict(title='Date', gridcolor='#1e293b'),
+                    yaxis=dict(title='Complaints / day', gridcolor='#1e293b')
                 )
                 st.plotly_chart(fig4, width="stretch")
             else:
-                st.info("No recent complaint data.")
+                st.info("No complaints recorded in the last 14 days.")
 
         # Recurrence callout
         if metrics['recurrences'] > 0:
             st.markdown(f"""
             <div class="recurrence-warning">
-              <h4>⚠️ Recurrence Alert — {metrics['recurrences']} Active Recurrence(s)</h4>
-              <p style="color:#a5b4fc;margin:0;font-size:0.9rem;">
-                Previously resolved incidents have new matching complaints. Previous fixes may not have addressed root causes.
-                Go to <strong>Recurrence Tracker</strong> to investigate.
+              <h4>🔁 Recurrence Signal — {metrics['recurrences']} Active Recurrence(s) Detected</h4>
+              <p style="color:#e9d5ff;margin:0;font-size:0.9rem;">
+                Previously resolved incidents have new matching complaints. Earlier fixes may have addressed symptoms rather than the underlying cause.
+                Open <strong>🔁 Recurrence Tracker</strong> in the sidebar to review prior resolutions and follow-up hypotheses.
               </p>
             </div>
             """, unsafe_allow_html=True)
@@ -604,28 +702,48 @@ if page == "📊 Dashboard":
 # PAGE: SUBMIT COMPLAINT
 # ══════════════════════════════════════════════════════════════════════════════
 elif page == "📝 Submit Complaint":
-    st.markdown("## 📝 Submit a New Complaint")
+    page_header(
+        "📝 Submit a New Complaint",
+        "Report a campus issue. GrievanceIQ checks for duplicates, classifies the issue, and scans active clusters and past resolutions for possible recurrences."
+    )
 
     with st.form("complaint_form", clear_on_submit=True):
         st.markdown('<div class="card">', unsafe_allow_html=True)
-
-        col1, col2 = st.columns(2)
-        with col1:
-            title = st.text_input("Complaint Title *", placeholder="Brief summary of the issue")
-            category_choice = st.selectbox(
-                "Category (or leave for AI)",
-                ["Auto-detect (Let AI decide)"] + CATEGORIES
-            )
-            severity = st.selectbox("Severity *", SEVERITIES, index=1)
-        with col2:
-            location = st.selectbox("Location *", LOCATIONS)
-            custom_location = st.text_input("Custom Location (if not in list)", placeholder="e.g., Lab 304, Admin Block Room 12")
-
+        st.markdown("**1. Issue Details** *(Required)*")
+        title = st.text_input(
+            "Complaint Title *",
+            placeholder="e.g., Wi-Fi disconnecting in Block B classrooms",
+            help="Short summary (at least 5 characters)."
+        )
         description = st.text_area(
             "Detailed Description *",
-            height=140,
-            placeholder="Describe the issue clearly. Include: When did it start? Who is affected? Any previous reports?"
+            height=130,
+            placeholder="Describe what is happening, when it started, who is affected, and whether it has happened before.",
+            help="Provide enough detail (at least 20 characters) for accurate clustering and AI summary."
         )
+
+        st.markdown("---")
+        st.markdown("**2. Location, Category & Severity**")
+        col1, col2 = st.columns(2)
+        with col1:
+            location = st.selectbox("Location / Block *", LOCATIONS)
+            custom_location = st.text_input(
+                "Specific Room or Custom Location (Optional)",
+                placeholder="e.g., Lab 304, Block B Room 202",
+                help="If entered, this overrides the dropdown selection above."
+            )
+        with col2:
+            category_choice = st.selectbox(
+                "Category (or let AI auto-detect)",
+                ["Auto-detect (Let AI decide)"] + CATEGORIES,
+                help="Choose a category manually or leave on Auto-detect."
+            )
+            severity = st.selectbox(
+                "Severity *",
+                SEVERITIES,
+                index=1,
+                help="Low: minor inconvenience · Medium: partial disruption · High: major disruption · Critical: safety hazard or full outage"
+            )
 
         st.markdown('</div>', unsafe_allow_html=True)
 
@@ -836,16 +954,22 @@ elif page == "📝 Submit Complaint":
 # PAGE: ALL COMPLAINTS
 # ══════════════════════════════════════════════════════════════════════════════
 elif page == "📋 All Complaints":
-    st.markdown("## 📋 All Complaints")
+    page_header(
+        "📋 All Complaints",
+        "Search, filter, and inspect individual complaints. Severity reflects urgency; Status tracks resolution progress."
+    )
 
     # Filters
     fc1, fc2, fc3 = st.columns([3, 2, 2])
     with fc1:
-        search = st.text_input("🔍 Search", placeholder="Search title, description, location…")
+        search = st.text_input(
+            "🔍 Search Complaints",
+            placeholder="Search by title, description, location, ID (GRV-0001), or department…"
+        )
     with fc2:
-        status_filter = st.selectbox("Status", ["All", "Open", "In Progress", "Resolved", "Closed"])
+        status_filter = st.selectbox("Filter by Status", ["All", "Open", "In Progress", "Resolved", "Closed"])
     with fc3:
-        cat_filter = st.selectbox("Category", ["All"] + CATEGORIES)
+        cat_filter = st.selectbox("Filter by Category", ["All"] + CATEGORIES)
 
     complaints = db.get_all_complaints(
         status_filter=status_filter,
@@ -853,26 +977,32 @@ elif page == "📋 All Complaints":
         search_query=search if search else None
     )
 
-    st.markdown(f"<div style='color:#64748b;font-size:0.85rem;margin-bottom:1rem'>Showing {len(complaints)} complaint(s)</div>", unsafe_allow_html=True)
+    st.markdown(f"<div style='color:#cbd5e1;font-size:0.86rem;margin-bottom:0.9rem'>Showing <strong>{len(complaints)}</strong> complaint(s)</div>", unsafe_allow_html=True)
 
     if not complaints:
-        st.info("No complaints match your filters. Try loading the demo dataset from the sidebar.")
+        st.info("No complaints match your current search or filters. Clear the filters or load Demo Mode from the sidebar.")
     else:
         for c in complaints:
             code = c.get('complaint_code') or f"GRV-{c['id']:04d}"
             dept = c.get('assigned_department') or sim.map_department(c['category'])
-            cluster_txt = f"Cluster #{c['incident_id']} ({c['incident_title']})" if c.get('incident_id') else "Unassigned"
-            with st.expander(f"{code} — {c['title']}  |  {c['location']}  |  {c['severity']}"):
+            cluster_txt = f"Incident #{c['incident_id']}: {c['incident_title']}" if c.get('incident_id') else "Not yet assigned to a cluster"
+            sev_ico = SEV_ICON.get(c['severity'], "•")
+            st_ico = STATUS_ICON.get(c['status'], "•")
+            with st.expander(f"{code} — {c['title']}  |  {c['location']}  |  Severity: {sev_ico} {c['severity']}  |  Status: {st_ico} {c['status']}"):
                 col_a, col_b = st.columns([3, 1])
                 with col_a:
                     if c.get('ai_summary'):
                         st.markdown(f"**AI Summary:** {c['ai_summary']}")
                     st.markdown(f"**Description:** {c['description']}")
                     st.markdown(f"📍 **Location:** {c['location']}  |  🏷 **Category:** {c['category']}  |  🏢 **Department:** {dept}")
-                    st.markdown(f"🔗 **Cluster / Incident:** {cluster_txt}")
+                    st.markdown(f"🔗 **Grouped Incident Cluster:** {cluster_txt}")
                 with col_b:
-                    st.markdown(severity_badge(c['severity']) + status_badge(c['status']), unsafe_allow_html=True)
-                    st.caption(f"ID: {code} · Submitted: {c['created_at'][:10]}")
+                    st.markdown(
+                        f"<div style='margin-bottom:6px;'><strong>Severity:</strong> {severity_badge(c['severity'])}<br>"
+                        f"<strong>Status:</strong> {status_badge(c['status'])}</div>",
+                        unsafe_allow_html=True
+                    )
+                    st.caption(f"Complaint ID: {code} · Submitted: {c['created_at'][:10]}")
 
                     new_status = st.selectbox(
                         "Update Status",
@@ -897,7 +1027,11 @@ elif page == "📋 All Complaints":
 # PAGE: INCIDENTS & CLUSTERS
 # ══════════════════════════════════════════════════════════════════════════════
 elif page == "⚡ Incidents & Clusters":
-    st.markdown("## ⚡ Incident Clusters & Root-Cause Analysis")
+    page_header(
+        "⚡ Incident Clusters & Resolution",
+        "Review related complaints grouped into common incidents, confirm clusters, investigate root causes, and record resolutions."
+    )
+    st.caption("Status guide: 🔵 Active (new) · 🔎 Investigating (in review) · ✅ Resolved (fix recorded) · 🔁 Recurrence (similar issue returned) · 🔓 Reopened (under re-investigation)")
 
     # Configurable similarity threshold + unlinked cluster scanner
     ctrl_col1, ctrl_col2 = st.columns([2, 1])
@@ -1170,7 +1304,10 @@ elif page == "⚡ Incidents & Clusters":
 # PAGE: RECURRENCE TRACKER
 # ══════════════════════════════════════════════════════════════════════════════
 elif page == "🔁 Recurrence Tracker":
-    st.markdown("## 🔁 Recurrence Tracker — Resolution Memory")
+    page_header(
+        "🔁 Recurrence Tracker — Resolution Memory",
+        "Monitors resolved incidents against incoming complaints. A recurrence signal indicates similar complaints returned—not a confirmed root cause."
+    )
 
     st.markdown("""
     <div class="alert-info">
@@ -1357,7 +1494,10 @@ elif page == "🔁 Recurrence Tracker":
 # PAGE: ROOT-CAUSE INTELLIGENCE
 # ══════════════════════════════════════════════════════════════════════════════
 elif page == "🧠 Root-Cause Intelligence":
-    st.markdown("## 🧠 Root-Cause Intelligence")
+    page_header(
+        "🧠 Root-Cause Intelligence",
+        "Structured cluster analysis separating observed database evidence from AI-generated root-cause hypotheses and preventive recommendations."
+    )
     st.markdown("""
     <div class="alert-warn">
       ⚠️ <strong>Hypothesis & Evidence Standard:</strong> Root-cause outputs are structured AI/analytical hypotheses

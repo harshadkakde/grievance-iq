@@ -577,25 +577,34 @@ with st.sidebar:
 page = st.session_state["nav_section"]
 
 st.markdown('<div class="nav-desktop-marker"></div>', unsafe_allow_html=True)
-nav_cols = st.columns([1.45, 0.78, 0.95, 1.35, 1.2, 0.92, 0.88, 0.78, 0.72, 0.65])
-with nav_cols[0]:
-    st.markdown('<div class="top-nav-brand">🔍 GrievanceIQ</div>', unsafe_allow_html=True)
-for idx, sec_key in enumerate(NAV_KEYS, start=1):
+hdr_l, hdr_r = st.columns([3.5, 1.3])
+with hdr_l:
+    portal_sub = "जन-शिकायत एवं मूल-कारण विश्लेषण पोर्टल" if lang == "hi" else "Public Grievance & Root-Cause Intelligence Portal"
+    st.markdown(
+        f'<div class="top-nav-brand">🔍 GrievanceIQ '
+        f'<span style="font-size:0.82rem;font-weight:500;color:#4b5563;margin-left:8px;">· {esc(portal_sub)}</span></div>',
+        unsafe_allow_html=True,
+    )
+with hdr_r:
+    l1, l2 = st.columns(2)
+    with l1:
+        if st.button("English", key="lang_en", type="primary" if lang == "en" else "secondary", width="stretch"):
+            st.session_state["lang"] = "en"
+            st.query_params["lang"] = "en"
+            st.rerun()
+    with l2:
+        if st.button("हिंदी", key="lang_hi", type="primary" if lang == "hi" else "secondary", width="stretch"):
+            st.session_state["lang"] = "hi"
+            st.query_params["lang"] = "hi"
+            st.rerun()
+
+nav_cols = st.columns([0.9, 1.05, 1.45, 1.3, 0.95, 0.95, 0.85])
+for idx, sec_key in enumerate(NAV_KEYS):
     with nav_cols[idx]:
         btn_type = "primary" if page == sec_key else "secondary"
         if st.button(T(f"nav_{sec_key}"), key=f"topnav_{sec_key}", type=btn_type, width="stretch"):
             st.session_state["nav_section"] = sec_key
             st.rerun()
-with nav_cols[8]:
-    if st.button("English", key="lang_en", type="primary" if lang == "en" else "secondary", width="stretch"):
-        st.session_state["lang"] = "en"
-        st.query_params["lang"] = "en"
-        st.rerun()
-with nav_cols[9]:
-    if st.button("हिंदी", key="lang_hi", type="primary" if lang == "hi" else "secondary", width="stretch"):
-        st.session_state["lang"] = "hi"
-        st.query_params["lang"] = "hi"
-        st.rerun()
 
 st.markdown('<div class="nav-mobile-marker"></div>', unsafe_allow_html=True)
 with st.expander(f"{T('mobile_menu')}: {T(f'nav_{page}')}", expanded=False):

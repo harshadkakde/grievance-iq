@@ -984,7 +984,7 @@ elif page == "Dashboard":
                 )
                 st.plotly_chart(fig2, width="stretch")
                 with st.expander(T("chart_data_tbl"), expanded=False):
-                    st.dataframe(pd.DataFrame({'Severity': labels_with_ico, T('chart_loc_y'): df_sev['cnt']}), width="stretch", hide_index=True)
+                    st.table(pd.DataFrame({T('all_sev_lbl'): labels_with_ico, T('chart_loc_y'): df_sev['cnt']}).set_index(T('all_sev_lbl')))
 
         st.markdown(f"## {T('dash_sec2')}")
         # Charts row 2
@@ -998,17 +998,17 @@ elif page == "Dashboard":
                 fig3 = px.bar(df_loc, x='location', y='cnt', text='cnt',
                               color='cnt', color_continuous_scale='Oranges',
                               labels={'cnt': T('chart_loc_y'), 'location': ''})
-                fig3.update_traces(textposition='outside')
+                fig3.update_traces(textposition='outside', cliponaxis=False)
                 fig3.update_layout(
                     paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
                     font_color='#1c1917', showlegend=False, coloraxis_showscale=False,
-                    margin=dict(l=0, r=0, t=10, b=0), height=260,
+                    margin=dict(l=0, r=10, t=22, b=0), height=270,
                     xaxis=dict(title='', gridcolor='#e5e7eb', tickangle=-30),
                     yaxis=dict(title=T('chart_loc_y'), gridcolor='#e5e7eb')
                 )
                 st.plotly_chart(fig3, width="stretch")
                 with st.expander(T("chart_data_tbl"), expanded=False):
-                    st.dataframe(df_loc.rename(columns={'location': T('all_loc').rstrip(':'), 'cnt': T('chart_loc_y')}), width="stretch", hide_index=True)
+                    st.table(df_loc.rename(columns={'location': T('all_loc').rstrip(':'), 'cnt': T('chart_loc_y')}).set_index(T('all_loc').rstrip(':')))
 
         with c4:
             render_section_header(T("chart_trend_hdr"))
@@ -1023,16 +1023,17 @@ elif page == "Dashboard":
                     fillcolor='rgba(30,58,95,0.08)',
                     marker=dict(size=6, color='#1e3a5f')
                 ))
+                fig4.update_traces(cliponaxis=False)
                 fig4.update_layout(
                     paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
                     font_color='#1c1917', showlegend=False,
-                    margin=dict(l=0, r=0, t=18, b=0), height=260,
+                    margin=dict(l=0, r=18, t=24, b=0), height=270,
                     xaxis=dict(title=T('chart_trend_x'), gridcolor='#e5e7eb'),
                     yaxis=dict(title=T('chart_trend_y'), gridcolor='#e5e7eb')
                 )
                 st.plotly_chart(fig4, width="stretch")
                 with st.expander(T("chart_data_tbl"), expanded=False):
-                    st.dataframe(df_trend.rename(columns={'day': T('chart_trend_x'), 'cnt': T('chart_trend_y')}), width="stretch", hide_index=True)
+                    st.table(df_trend.rename(columns={'day': T('chart_trend_x'), 'cnt': T('chart_trend_y')}).set_index(T('chart_trend_x')))
 
         # Recurrence callout
         if metrics['recurrences'] > 0:

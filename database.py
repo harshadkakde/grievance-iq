@@ -805,11 +805,19 @@ def get_dashboard_metrics():
     metrics = {}
     metrics['total_complaints'] = conn.execute("SELECT COUNT(*) FROM complaints").fetchone()[0]
     metrics['open_complaints'] = conn.execute("SELECT COUNT(*) FROM complaints WHERE status='Open'").fetchone()[0]
+    metrics['in_progress_complaints'] = conn.execute("SELECT COUNT(*) FROM complaints WHERE status='In Progress'").fetchone()[0]
+    metrics['resolved_complaints'] = conn.execute("SELECT COUNT(*) FROM complaints WHERE status IN ('Resolved','Closed')").fetchone()[0]
     metrics['total_incidents'] = conn.execute("SELECT COUNT(*) FROM incidents").fetchone()[0]
     metrics['active_incidents'] = conn.execute("SELECT COUNT(*) FROM incidents WHERE status IN ('Active','Investigating','Reopened')").fetchone()[0]
     metrics['reopened_incidents'] = conn.execute("SELECT COUNT(*) FROM incidents WHERE status='Reopened'").fetchone()[0]
     metrics['recurrences'] = conn.execute("SELECT COUNT(*) FROM incidents WHERE status='Recurrence'").fetchone()[0]
     metrics['resolved_incidents'] = conn.execute("SELECT COUNT(*) FROM incidents WHERE status='Resolved'").fetchone()[0]
+    avg_row = conn.execute("""
+        SELECT AVG(MAX(0.0, julianday(rm.resolved_at) - julianday(i.created_at)))
+        FROM resolution_memory rm
+        JOIN incidents i ON rm.incident_id = i.id
+    """).fetchone()
+    metrics['avg_resolution_days'] = round(avg_row[0], 1) if (avg_row and avg_row[0] is not None) else None
     metrics['unassigned_complaints'] = conn.execute(
         "SELECT COUNT(*) FROM complaints WHERE status IN ('Open','In Progress') AND (assigned_department IS NULL OR assigned_department='' OR assigned_department='Unassigned')"
     ).fetchone()[0]

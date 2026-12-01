@@ -24,7 +24,9 @@ from i18n import t, tr_status, tr_severity, tr_category, tr_confidence, NAV_KEYS
 st.session_state.setdefault("similarity_threshold", cl.DEFAULT_SIMILARITY_THRESHOLD)
 st.session_state.setdefault("demo_mode", False)
 st.session_state.setdefault("staff_authenticated", False)
-st.session_state.setdefault("nav_section", "Home")
+st.session_state.setdefault("nav_section", "Dashboard")
+if st.session_state["nav_section"] not in NAV_KEYS:
+    st.session_state["nav_section"] = "Dashboard"
 st.session_state.setdefault("insights_tab", "rci")
 if "lang" not in st.session_state:
     qp_lang = st.query_params.get("lang", "en")
@@ -51,20 +53,20 @@ if st.session_state.get("_initialized_db") != str(db.DB_PATH):
 # ── Custom CSS (Clean Light-Mode Service-Operations Design System) ────────────
 st.markdown("""
 <style>
-/* ---- Base & Devanagari-Ready Typography ---- */
+/* ---- Base & Devanagari-Ready Typography (Navy, White & Teal on Light Gray) ---- */
 html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
-    background-color: #ffffff;
-    color: #1c1917;
+    background-color: #f3f4f6;
+    color: #0f172a;
     font-family: "Noto Sans Devanagari", "Nirmala UI", "Mangal", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 15px;
     line-height: 1.65;
 }
 [data-testid="stSidebar"] {
-    background-color: #faf9f6;
-    border-right: 1px solid #e7e5e4;
+    background-color: #ffffff;
+    border-right: 1px solid #e2e8f0;
 }
 [data-testid="stSidebar"] .stRadio label {
-    color: #1c1917 !important;
+    color: #0f172a !important;
     font-size: 0.94rem;
     font-weight: 500;
     padding: 5px 4px;
@@ -74,7 +76,7 @@ html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
 textarea:focus-visible, [role="button"]:focus-visible, [role="tab"]:focus-visible,
 [tabindex]:focus-visible {
-    outline: 3px solid #1e3a5f !important;
+    outline: 3px solid #0d9488 !important;
     outline-offset: 2px !important;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -104,20 +106,29 @@ textarea:focus-visible, [role="button"]:focus-visible, [role="tab"]:focus-visibl
     margin-top: 0.3rem;
 }
 
-/* ---- Civic Hero & 4-Step Editorial Workflow ---- */
+/* ---- Navy Civic Hero Banner ---- */
+.hero-banner {
+    background-color: #0f2942;
+    border-left: 6px solid #0d9488;
+    border-radius: 12px;
+    padding: 1.6rem 1.8rem;
+    margin-bottom: 1.15rem;
+    box-shadow: 0 4px 12px rgba(15, 41, 66, 0.08);
+    color: #ffffff;
+}
 .civic-hero-title {
-    font-size: 1.55rem;
+    font-size: 1.75rem;
     font-weight: 800;
-    color: #1c1917;
-    line-height: 1.35;
+    color: #ffffff;
+    line-height: 1.3;
     letter-spacing: -0.02em;
-    margin: 0 0 0.5rem 0;
+    margin: 0 0 0.45rem 0;
 }
 .civic-hero-sub {
-    font-size: 0.94rem;
-    color: #44403c;
+    font-size: 1rem;
+    color: #cbd5e1;
     line-height: 1.6;
-    margin: 0 0 0.85rem 0;
+    margin: 0;
 }
 .workflow-strip {
     display: grid;
@@ -132,43 +143,45 @@ textarea:focus-visible, [role="button"]:focus-visible, [role="tab"]:focus-visibl
     .workflow-strip { grid-template-columns: 1fr; }
 }
 .workflow-step {
-    background: #faf9f6;
-    border: 1px solid #e7e5e4;
-    border-top: 3px solid #1e3a5f;
-    border-radius: 6px;
-    padding: 0.9rem 1rem;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-top: 3px solid #0f2942;
+    border-radius: 12px;
+    padding: 0.95rem 1.05rem;
+    box-shadow: 0 1px 3px rgba(15, 41, 66, 0.05);
 }
-.workflow-step.wf-2 { border-top-color: #b45309; }
-.workflow-step.wf-3 { border-top-color: #0f766e; }
-.workflow-step.wf-4 { border-top-color: #15803d; }
+.workflow-step.wf-2 { border-top-color: #0d9488; }
+.workflow-step.wf-3 { border-top-color: #0f2942; }
+.workflow-step.wf-4 { border-top-color: #0d9488; }
 .workflow-step-num {
     font-size: 0.75rem;
     font-weight: 700;
-    color: #92400e;
+    color: #0f766e;
     text-transform: uppercase;
     letter-spacing: 0.06em;
 }
 .workflow-step-title {
     font-size: 0.95rem;
     font-weight: 700;
-    color: #1c1917;
+    color: #0f172a;
     margin-top: 3px;
 }
 .workflow-step-desc {
     font-size: 0.83rem;
-    color: #44403c;
+    color: #475569;
     margin-top: 4px;
     line-height: 1.5;
 }
 
-/* ---- Cards ---- */
+/* ---- White Rounded Cards ---- */
 .card {
     background: #ffffff;
-    border: 1px solid #e7e5e4;
-    border-radius: 8px;
-    padding: 1.05rem 1.25rem;
-    margin-bottom: 0.9rem;
-    color: #1c1917;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1.15rem 1.35rem;
+    margin-bottom: 0.95rem;
+    color: #0f172a;
+    box-shadow: 0 1px 3px rgba(15, 41, 66, 0.05);
 }
 .card-critical { border-left: 4px solid #dc2626; }
 .card-high     { border-left: 4px solid #ea580c; }
@@ -177,48 +190,52 @@ textarea:focus-visible, [role="button"]:focus-visible, [role="tab"]:focus-visibl
 
 /* ---- Priority & Volume Metric Tiles ---- */
 .priority-tile {
-    background: #faf9f6;
-    border: 1px solid #e7e5e4;
-    border-left: 4px solid #1e3a5f;
-    border-radius: 8px;
-    padding: 0.95rem 1.1rem;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #0f2942;
+    border-radius: 12px;
+    padding: 1.05rem 1.15rem;
     text-align: left;
+    box-shadow: 0 1px 3px rgba(15, 41, 66, 0.05);
 }
-.priority-val { font-size: 2rem; font-weight: 800; line-height: 1.15; }
-.priority-lbl { font-size: 0.86rem; font-weight: 700; color: #1c1917; margin-top: 4px; }
-.priority-hint { font-size: 0.8rem; color: #44403c; margin-top: 2px; }
+.priority-val { font-size: 2rem; font-weight: 800; line-height: 1.15; color: #0f2942; }
+.priority-lbl { font-size: 0.86rem; font-weight: 700; color: #0f172a; margin-top: 4px; }
+.priority-hint { font-size: 0.8rem; color: #475569; margin-top: 2px; }
 .service-card {
     background: #ffffff;
-    border: 1px solid #e7e5e4;
-    border-radius: 8px;
-    padding: 1rem 1.1rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1.05rem 1.15rem;
     margin-bottom: 0.5rem;
+    box-shadow: 0 1px 3px rgba(15, 41, 66, 0.05);
 }
-.service-card-title { font-size: 0.95rem; font-weight: 700; color: #1e3a5f; margin-bottom: 4px; }
-.service-card-desc { font-size: 0.84rem; color: #44403c; line-height: 1.5; }
+.service-card-title { font-size: 0.95rem; font-weight: 700; color: #0f2942; margin-bottom: 4px; }
+.service-card-desc { font-size: 0.84rem; color: #475569; line-height: 1.5; }
 
-/* ---- Badges (High-Contrast Light Pills + Icons) ---- */
+/* ---- Status & Severity Badges (Green=Resolved, Orange=In Progress, Blue=Pending/Open, Red=Rejected/Closed) ---- */
 .badge {
     display: inline-block;
     padding: 3px 10px;
-    border-radius: 6px;
+    border-radius: 999px;
     font-size: 0.76rem;
     font-weight: 600;
     margin-right: 4px;
     border: 1px solid transparent;
 }
-.badge-critical      { background:#fef2f2; color:#991b1b; border-color:#fecaca; }
-.badge-high          { background:#fff7ed; color:#9a3412; border-color:#fed7aa; }
-.badge-medium        { background:#fefce8; color:#854d0e; border-color:#fef08a; }
-.badge-low           { background:#f0fdf4; color:#166534; border-color:#bbf7d0; }
-.badge-open          { background:#eff6ff; color:#1e40af; border-color:#bfdbfe; }
-.badge-resolved      { background:#f0fdf4; color:#166534; border-color:#bbf7d0; }
-.badge-closed        { background:#f3f4f6; color:#374151; border-color:#d1d5db; }
-.badge-active        { background:#eff6ff; color:#1e40af; border-color:#bfdbfe; }
-.badge-recurrence    { background:#f5f3ff; color:#5b21b6; border-color:#ddd6fe; }
-.badge-inprogress    { background:#ecfeff; color:#155e75; border-color:#a5f3fc; }
-.badge-investigating { background:#eff6ff; color:#1e3a8a; border-color:#93c5fd; }
-.badge-reopened      { background:#fff7ed; color:#9a3412; border-color:#fdba74; }
+.badge-critical      { background:#fee2e2; color:#991b1b; border-color:#fca5a5; }
+.badge-high          { background:#ffedd5; color:#9a3412; border-color:#fdba74; }
+.badge-medium        { background:#fef9c3; color:#854d0e; border-color:#fde047; }
+.badge-low           { background:#dcfce7; color:#166534; border-color:#86efac; }
+.badge-open          { background:#dbeafe; color:#1e40af; border-color:#93c5fd; }
+.badge-pending       { background:#dbeafe; color:#1e40af; border-color:#93c5fd; }
+.badge-resolved      { background:#dcfce7; color:#166534; border-color:#86efac; }
+.badge-closed        { background:#fee2e2; color:#991b1b; border-color:#fca5a5; }
+.badge-rejected      { background:#fee2e2; color:#991b1b; border-color:#fca5a5; }
+.badge-active        { background:#dbeafe; color:#1e40af; border-color:#93c5fd; }
+.badge-recurrence    { background:#f3e8ff; color:#6b21a8; border-color:#d8b4fe; }
+.badge-inprogress    { background:#ffedd5; color:#9a3412; border-color:#fdba74; }
+.badge-investigating { background:#ffedd5; color:#9a3412; border-color:#fdba74; }
+.badge-reopened      { background:#ffedd5; color:#9a3412; border-color:#fdba74; }
 
 /* ---- Recurrence Warning Box ---- */
 .recurrence-warning {
@@ -265,54 +282,55 @@ textarea:focus-visible, [role="button"]:focus-visible, [role="tab"]:focus-visibl
 [data-testid="stToolbar"] { visibility: hidden; }
 div[data-testid="stDecoration"] { display: none; }
 
-/* ---- Buttons (Primary vs Secondary for Top Navigation) ---- */
+/* ---- Buttons (Navy Primary, Teal Accent, White Secondary) ---- */
 .stButton > button[kind="primary"],
 .stFormSubmitButton > button {
-    background-color: #1e3a5f;
+    background-color: #0f2942;
     color: #ffffff;
-    border: 1px solid #172e4c;
-    border-radius: 6px;
-    padding: 0.42rem 0.95rem;
+    border: 1px solid #0d9488;
+    border-radius: 8px;
+    padding: 0.45rem 1rem;
     font-weight: 600;
 }
 .stButton > button[kind="primary"]:hover,
 .stFormSubmitButton > button:hover {
-    background-color: #172e4c;
-    border-color: #0f2239;
+    background-color: #0d9488;
+    border-color: #0f766e;
+    color: #ffffff;
 }
 .stButton > button[kind="secondary"] {
     background-color: #ffffff;
-    color: #1c1917;
-    border: 1px solid #d6d3d1;
-    border-radius: 6px;
-    padding: 0.42rem 0.85rem;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0.45rem 0.9rem;
     font-weight: 500;
 }
 .stButton > button[kind="secondary"]:hover {
-    background-color: #faf9f6;
-    border-color: #a8a29e;
-    color: #1c1917;
+    background-color: #f8fafc;
+    border-color: #0d9488;
+    color: #0f2942;
 }
 div[data-testid="stHorizontalBlock"]:has([class*="st-key-topnav_"]) {
-    gap: 0.35rem !important;
+    gap: 0.45rem !important;
 }
 div[data-testid="stHorizontalBlock"]:has([class*="st-key-topnav_"]) button {
-    padding: 0.34rem 0.35rem !important;
-    font-size: 0.82rem !important;
-    min-height: 2.1rem !important;
+    padding: 0.38rem 0.5rem !important;
+    font-size: 0.86rem !important;
+    min-height: 2.25rem !important;
 }
 
 /* ---- Responsive Top Navigation Bar ---- */
 .top-nav-brand {
-    font-size: 1.15rem;
+    font-size: 1.2rem;
     font-weight: 800;
-    color: #1e3a5f;
+    color: #0f2942;
     padding-top: 0.35rem;
     white-space: nowrap;
 }
 .top-nav-divider {
-    border-bottom: 2px solid #1e3a5f;
-    box-shadow: 0 2px 0 #b45309;
+    border-bottom: 2px solid #0f2942;
+    box-shadow: 0 2px 0 #0d9488;
     margin: 0.45rem 0 1.25rem 0;
 }
 .nav-desktop-marker + div [data-testid="stHorizontalBlock"] {
@@ -701,7 +719,7 @@ with hdr_l:
 with hdr_r:
     render_language_buttons("", lang)
 
-nav_cols = st.columns([1.08, 0.95, 1.52, 1.32, 0.84, 0.95, 0.82])
+nav_cols = st.columns([1.0, 1.35, 1.35, 1.0, 0.85])
 for idx, sec_key in enumerate(NAV_KEYS):
     with nav_cols[idx]:
         btn_type = "primary" if page == sec_key else "secondary"
@@ -735,54 +753,51 @@ if st.session_state["demo_mode"]:
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# PAGE: HOME
+# PAGE: DASHBOARD (Hero + 4 Key Metric Cards + Workflow + Quick Services)
 # ══════════════════════════════════════════════════════════════════════════════
-if page == "Home":
-    hero_l, hero_r = st.columns([3.2, 2.2])
-    with hero_l:
-        st.markdown(f'<h1 class="civic-hero-title">{esc(T("home_title"))}</h1>', unsafe_allow_html=True)
-        st.markdown(f'<p class="civic-hero-sub">{esc(T("home_sub"))}</p>', unsafe_allow_html=True)
-        cta1, cta2 = st.columns(2)
-        with cta1:
-            if st.button(T("home_cta_submit"), key="home_go_submit", type="primary", width="stretch"):
-                st.session_state["nav_section"] = "Submit Complaint"
-                st.rerun()
-        with cta2:
-            if st.button(T("home_cta_view_all"), key="home_go_all", type="secondary", width="stretch"):
-                st.session_state["nav_section"] = "All Complaints"
-                st.rerun()
+if page == "Dashboard":
+    st.markdown(f"""
+    <div class="hero-banner">
+      <h1 class="civic-hero-title">{esc(T("hero_title"))}</h1>
+      <p class="civic-hero-sub">{esc(T("hero_sub"))}</p>
+    </div>
+    """, unsafe_allow_html=True)
 
-    with hero_r:
-        if lang == "hi":
-            n1, n2, n3, n4 = "1. शिकायत दर्ज", "2. समूह मिलान", "3. कारण जाँच", "4. समाधान स्मृति"
-            loop_lbl = "यदि समस्या लौटे → पुनरावृत्ति चेतावनी"
-        else:
-            n1, n2, n3, n4 = "1. Report Issue", "2. Group Reports", "3. Investigate", "4. Record Fix"
-            loop_lbl = "If issue returns → Recurrence Flag"
-        st.markdown(f"""
-        <div style="background:#faf9f6;border:1px solid #e7e5e4;border-radius:8px;padding:0.75rem 0.9rem;">
-          <svg viewBox="0 0 360 190" width="100%" role="img" aria-labelledby="wf-svg-title wf-svg-desc">
-            <title id="wf-svg-title">{esc(T('home_wf_hdr'))}</title>
-            <desc id="wf-svg-desc">{esc(f'{n1} -> {n2} -> {n3} -> {n4}. {loop_lbl}')}</desc>
-            <rect x="14" y="18" width="145" height="44" rx="6" fill="#ffffff" stroke="#1e3a5f" stroke-width="2"/>
-            <text x="86" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a5f">{esc(n1)}</text>
-            <line x1="159" y1="40" x2="195" y2="40" stroke="#78716c" stroke-width="2"/>
-            <polygon points="195,35 203,40 195,45" fill="#78716c"/>
-            <rect x="203" y="18" width="145" height="44" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="2"/>
-            <text x="275" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">{esc(n2)}</text>
-            <line x1="275" y1="62" x2="275" y2="94" stroke="#78716c" stroke-width="2"/>
-            <polygon points="270,94 275,102 280,94" fill="#78716c"/>
-            <rect x="203" y="102" width="145" height="44" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
-            <text x="275" y="129" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">{esc(n3)}</text>
-            <line x1="203" y1="124" x2="167" y2="124" stroke="#78716c" stroke-width="2"/>
-            <polygon points="167,119 159,124 167,129" fill="#78716c"/>
-            <rect x="14" y="102" width="145" height="44" rx="6" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
-            <text x="86" y="129" text-anchor="middle" font-size="13" font-weight="700" fill="#15803d">{esc(n4)}</text>
-            <rect x="30" y="158" width="300" height="24" rx="4" fill="#f5f3ff" stroke="#ddd6fe" stroke-width="1"/>
-            <text x="180" y="174" text-anchor="middle" font-size="11.5" font-weight="600" fill="#5b21b6">{esc(loop_lbl)}</text>
-          </svg>
-        </div>
-        """, unsafe_allow_html=True)
+    cta1, cta2, _ = st.columns([1.3, 1.3, 1.4])
+    with cta1:
+        if st.button(T("hero_cta"), key="hero_submit_btn", type="primary", width="stretch"):
+            st.session_state["nav_section"] = "Submit Grievance"
+            st.rerun()
+    with cta2:
+        if st.button(f"🔎 {T('nav_Track Complaint')}", key="hero_track_btn", type="secondary", width="stretch"):
+            st.session_state["nav_section"] = "Track Complaint"
+            st.rerun()
+
+    # 4 Required Dashboard Metric Cards
+    avg_days = metrics.get("avg_resolution_days")
+    if avg_days is not None:
+        avg_disp = f"{avg_days} {'दिन' if lang == 'hi' else 'days'}"
+    else:
+        avg_disp = "—"
+    m_cols = st.columns(4)
+    dash_cards = [
+        (m_cols[0], metrics['total_complaints'],   T("kpi_total_grievances"), "#0f2942", T("kpi_total_c_hint")),
+        (m_cols[1], metrics['resolved_complaints'], T("kpi_resolved"),        "#15803d", T("kpi_resolved_hint")),
+        (m_cols[2], metrics['in_progress_complaints'] + metrics['open_complaints'], T("kpi_in_progress"), "#c2410c", T("kpi_open_c_hint")),
+        (m_cols[3], avg_disp,                      T("kpi_avg_res_time"),     "#0d9488", ("समाधान हो चुकी घटनाओं के आधार पर" if lang == "hi" else "Based on resolved incident records")),
+    ]
+    for col, val, lbl, clr, hnt in dash_cards:
+        with col:
+            st.markdown(f"""
+            <div class="priority-tile" style="border-left-color:{clr};" role="group" aria-label="{esc(f'{val} {lbl} — {hnt}')}">
+              <div class="priority-val" style="color:{clr};">{esc(val)}</div>
+              <div class="priority-lbl">{esc(lbl)}</div>
+              <div class="priority-hint">{esc(hnt)}</div>
+            </div>
+            """, unsafe_allow_html=True)
+
+    with st.expander(T("guide_title")):
+        st.markdown(T("guide_body"))
 
     render_section_header(T("home_wf_hdr"), margin_top="1.1rem")
     st.markdown(f"""
@@ -810,36 +825,7 @@ if page == "Home":
     </ol>
     """, unsafe_allow_html=True)
 
-    render_section_header(T("home_priority_hdr"))
-    p1, p2, p3 = st.columns(3)
-    priority_items = [
-        (p1, metrics['open_complaints'],  T("kpi_open_c"),      "#b45309", T("kpi_open_c_hint")),
-        (p2, metrics['active_incidents'], T("kpi_active_i"),    "#991b1b", T("kpi_active_i_hint")),
-        (p3, metrics['recurrences'],      T("kpi_recurrences"), "#6d28d9", T("kpi_recurrences_hint")),
-    ]
-    for col, val, lbl, clr, hnt in priority_items:
-        with col:
-            st.markdown(f"""
-            <div class="priority-tile" style="border-left-color:{clr};" role="group" aria-label="{esc(f'{val} {lbl} — {hnt}')}">
-              <div class="priority-val" style="color:{clr};">{val}</div>
-              <div class="priority-lbl">{esc(lbl)}</div>
-              <div class="priority-hint">{esc(hnt)}</div>
-            </div>
-            """, unsafe_allow_html=True)
-
-    render_section_header(T("home_volume_hdr"), margin_top="1.1rem")
-    v1, v2, v3 = st.columns(3)
-    vol_items = [
-        (v1, metrics['total_complaints'],   T("kpi_total_c"),  "#1e3a5f", T("kpi_total_c_hint")),
-        (v2, metrics['total_incidents'],    T("kpi_total_i"),  "#44403c", T("kpi_total_i_hint")),
-        (v3, metrics['resolved_incidents'], T("kpi_resolved"), "#15803d", T("kpi_resolved_hint")),
-    ]
-    for col, val, lbl, clr, hnt in vol_items:
-        with col:
-            st.markdown(metric_tile(val, lbl, clr, hnt), unsafe_allow_html=True)
-
     if metrics['recurrences'] > 0:
-        st.markdown("<br>", unsafe_allow_html=True)
         st.markdown(f"""
         <div class="recurrence-warning">
           <h4>{esc(T('rec_callout_hdr', n=metrics['recurrences']))}</h4>
@@ -847,12 +833,12 @@ if page == "Home":
         </div>
         """, unsafe_allow_html=True)
 
-    render_section_header(T("home_services_hdr"), margin_top="1.25rem")
+    render_section_header(T("home_services_hdr"), margin_top="1.1rem")
     s1, s2, s3 = st.columns(3)
     services = [
-        (s1, T("srv_track_title"),    T("srv_track_desc"),    T("nav_All Complaints"), "All Complaints", "home_srv_all"),
-        (s2, T("srv_cluster_title"),  T("srv_cluster_desc"),  T("nav_Incidents"),      "Incidents",      "home_srv_inc"),
-        (s3, T("srv_insights_title"), T("srv_insights_desc"), T("nav_Insights"),       "Insights",       "home_srv_ins"),
+        (s1, T("srv_track_title"),    T("srv_track_desc"),    T("nav_Track Complaint"), "Track Complaint", "home_srv_all"),
+        (s2, T("srv_cluster_title"),  T("srv_cluster_desc"),  T("nav_Analytics"),       "Analytics",       "home_srv_inc"),
+        (s3, T("srv_insights_title"), T("srv_insights_desc"), T("nav_Help"),            "Help",            "home_srv_ins"),
     ]
     for col, stitle, sdesc, sbtn, target_sec, skey in services:
         with col:
@@ -871,11 +857,11 @@ if page == "Home":
     if metrics['total_complaints'] == 0:
         st.markdown("<br>", unsafe_allow_html=True)
         st.markdown(f"""
-        <div class="card" style="text-align:center;padding:1.4rem;background:#faf9f6;">
-          <div style="font-size:1.05rem;font-weight:700;color:#1c1917;margin-bottom:6px;">
+        <div class="card" style="text-align:center;padding:1.4rem;">
+          <div style="font-size:1.05rem;font-weight:700;color:#0f172a;margin-bottom:6px;">
             {esc(T('empty_live_title'))}
           </div>
-          <div style="color:#44403c;font-size:0.9rem;max-width:620px;margin:0 auto;">
+          <div style="color:#475569;font-size:0.9rem;max-width:620px;margin:0 auto;">
             {T('empty_live_desc')}
           </div>
         </div>
@@ -886,7 +872,7 @@ if page == "Home":
                 st.session_state["demo_mode"] = True
                 db.DB_PATH = db.DEMO_DB_PATH
                 st.session_state["_initialized_db"] = None
-                with st.spinner("Loading 30 sample complaints..."):
+                with st.spinner("Loading 44 sample complaints..."):
                     seed_demo_data()
                 st.session_state["candidate_clusters"] = []
                 st.rerun()
@@ -895,11 +881,31 @@ if page == "Home":
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE: DASHBOARD
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "Dashboard":
+# ══════════════════════════════════════════════════════════════════════════════
+# PAGE: ANALYTICS (Charts & Overview · Incident Clusters · Root-Cause & Recurrence)
+# ══════════════════════════════════════════════════════════════════════════════
+ana_tab = None
+if page == "Analytics":
     page_header(T("dash_title"), T("dash_sub"))
+    st.session_state.setdefault("ana_tab_val", "charts")
+    ana_tab = st.radio(
+        "Analytics Section",
+        ["charts", "incidents", "insights"],
+        index=["charts", "incidents", "insights"].index(st.session_state["ana_tab_val"]),
+        format_func=lambda x, _l=lang: (
+            ("📊 चार्ट एवं सारांश" if _l == "hi" else "📊 Charts & Overview") if x == "charts"
+            else (("⚡ घटना समूह" if _l == "hi" else "⚡ Incident Clusters") if x == "incidents"
+            else ("🧠 मूल-कारण एवं पुनरावृत्ति" if _l == "hi" else "🧠 Root-Cause & Recurrence"))
+        ),
+        horizontal=True,
+        key=f"analytics_sub_{lang}",
+        label_visibility="collapsed",
+    )
+    st.session_state["ana_tab_val"] = ana_tab
 
+if page == "Analytics" and ana_tab == "charts":
     st.markdown(f"""
-    <div style="font-size:0.92rem;color:#44403c;margin-bottom:0.85rem;">
+    <div style="font-size:0.92rem;color:#475569;margin-bottom:0.85rem;">
       {esc(T('dash_intro'))}
     </div>
     """, unsafe_allow_html=True)
@@ -1055,7 +1061,7 @@ elif page == "Dashboard":
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE: SUBMIT COMPLAINT
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "Submit Complaint":
+elif page == "Submit Grievance":
     page_header(T("sub_title"), T("sub_sub"))
     st.markdown(f'<div class="alert-warn" style="margin-bottom:0.85rem;font-size:0.88rem;">{T("emergency_notice")}</div>', unsafe_allow_html=True)
 
@@ -1147,6 +1153,12 @@ elif page == "Submit Complaint":
             help=T("sub_help_landmark"),
             key=f"intake_landmark_{lang}",
         )
+        attachment = st.file_uploader(
+            T("sub_lbl_attach"),
+            type=["png", "jpg", "jpeg", "pdf"],
+            help=T("sub_help_attach"),
+            key=f"intake_attach_{lang}",
+        )
 
     st.markdown(f'<div class="alert-info" style="margin-bottom:0.65rem;font-size:0.86rem;">{T("sub_scope_note")}</div>', unsafe_allow_html=True)
     submitted = st.button(T("sub_btn"), key="submit_complaint_btn", width="stretch", type="primary")
@@ -1236,6 +1248,8 @@ elif page == "Submit Complaint":
                     assigned_dept = route_res["assigned_team"]
                     routing_status = route_res["routing_status"]
                     ai_summary = ai_result["summary"]
+                    if attachment is not None:
+                        ai_summary = f"{ai_summary} [Attachment: {attachment.name}]"
 
                     cid = db.insert_complaint(
                         title.strip(), description.strip(),
@@ -1413,7 +1427,7 @@ elif page == "Submit Complaint":
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE: ALL COMPLAINTS
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "All Complaints":
+elif page == "Track Complaint":
     page_header(T("all_title"), T("all_sub"))
     can_view_details = st.session_state["demo_mode"] or st.session_state["staff_authenticated"]
 
@@ -1703,7 +1717,7 @@ elif page == "All Complaints":
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE: INCIDENTS & CLUSTERS
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "Incidents":
+elif page == "Analytics" and ana_tab == "incidents":
     page_header(T("inc_title"), T("inc_sub"))
     if not (st.session_state["demo_mode"] or st.session_state["staff_authenticated"]):
         st.markdown(f'<div class="alert-info">{T("staff_locked_msg")}</div>', unsafe_allow_html=True)
@@ -2035,7 +2049,7 @@ elif page == "Incidents":
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE: INSIGHTS (Root-Cause Intelligence & Recurrence Tracker)
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "Insights":
+elif page == "Analytics" and ana_tab == "insights":
     page_header(T("ins_title"), T("ins_sub"))
     if not (st.session_state["demo_mode"] or st.session_state["staff_authenticated"]):
         st.markdown(f'<div class="alert-info">{T("staff_locked_msg")}</div>', unsafe_allow_html=True)
@@ -2410,8 +2424,9 @@ elif page == "Insights":
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE: ABOUT
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "About":
+elif page == "Help":
     page_header(T("about_title"), T("about_sub"))
+    st.markdown(f'<div class="alert-warn" style="margin-bottom:0.85rem;font-size:0.88rem;">{T("emergency_notice")}</div>', unsafe_allow_html=True)
 
     c_left, c_right = st.columns(2)
     with c_left:

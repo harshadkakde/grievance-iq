@@ -238,6 +238,14 @@ div[data-testid="stDecoration"] { display: none; }
     border-color: #9ca3af;
     color: #111827;
 }
+div[data-testid="stHorizontalBlock"]:has([class*="st-key-topnav_"]) {
+    gap: 0.35rem !important;
+}
+div[data-testid="stHorizontalBlock"]:has([class*="st-key-topnav_"]) button {
+    padding: 0.34rem 0.35rem !important;
+    font-size: 0.82rem !important;
+    min-height: 2.1rem !important;
+}
 
 /* ---- Responsive Top Navigation Bar ---- */
 .top-nav-brand {
@@ -598,7 +606,7 @@ with hdr_r:
             st.query_params["lang"] = "hi"
             st.rerun()
 
-nav_cols = st.columns([0.9, 1.05, 1.45, 1.3, 0.95, 0.95, 0.85])
+nav_cols = st.columns([1.08, 0.95, 1.52, 1.32, 0.84, 0.95, 0.82])
 for idx, sec_key in enumerate(NAV_KEYS):
     with nav_cols[idx]:
         btn_type = "primary" if page == sec_key else "secondary"

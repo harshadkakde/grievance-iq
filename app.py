@@ -96,18 +96,18 @@ textarea:focus-visible, [tabindex]:focus-visible {
 
 /* ---- Civic Hero & 4-Step Editorial Workflow ---- */
 .civic-hero-title {
-    font-size: 1.85rem;
+    font-size: 1.55rem;
     font-weight: 800;
     color: #1c1917;
-    line-height: 1.3;
+    line-height: 1.35;
     letter-spacing: -0.02em;
-    margin: 0 0 0.65rem 0;
+    margin: 0 0 0.5rem 0;
 }
 .civic-hero-sub {
-    font-size: 1rem;
+    font-size: 0.94rem;
     color: #44403c;
-    line-height: 1.65;
-    margin: 0 0 1.1rem 0;
+    line-height: 1.6;
+    margin: 0 0 0.85rem 0;
 }
 .workflow-strip {
     display: grid;
@@ -855,43 +855,23 @@ if page == "Home":
 elif page == "Dashboard":
     page_header(T("dash_title"), T("dash_sub"))
 
-    st.markdown(f"""
-    <div class="workflow-strip">
-      <div class="workflow-step">
-        <div class="workflow-step-num">{esc(T('step1_num'))}</div>
-        <div class="workflow-step-title">{esc(T('step1_title'))}</div>
-        <div class="workflow-step-desc">{esc(T('step1_desc'))}</div>
-      </div>
-      <div class="workflow-step">
-        <div class="workflow-step-num">{esc(T('step2_num'))}</div>
-        <div class="workflow-step-title">{esc(T('step2_title'))}</div>
-        <div class="workflow-step-desc">{esc(T('step2_desc'))}</div>
-      </div>
-      <div class="workflow-step">
-        <div class="workflow-step-num">{esc(T('step3_num'))}</div>
-        <div class="workflow-step-title">{esc(T('step3_title'))}</div>
-        <div class="workflow-step-desc">{esc(T('step3_desc'))}</div>
-      </div>
-    </div>
-    """, unsafe_allow_html=True)
-
     metrics = db.get_dashboard_metrics()
 
     st.markdown(f"""
-    <div style="font-size:0.9rem;color:#374151;margin-bottom:0.75rem;">
+    <div style="font-size:0.92rem;color:#44403c;margin-bottom:0.85rem;">
       {esc(T('dash_intro'))}
     </div>
     """, unsafe_allow_html=True)
 
-    # Top KPI tiles (clear order with beginner-friendly hints)
+    # Top KPI tiles (actionable metrics first, with plain-language hints)
     cols = st.columns(6)
     kpis = [
-        (metrics['total_complaints'],   T("kpi_total_c"),     "#1d4ed8", T("kpi_total_c_hint")),
-        (metrics['open_complaints'],    T("kpi_open_c"),      "#c2410c", T("kpi_open_c_hint")),
-        (metrics['total_incidents'],    T("kpi_total_i"),     "#374151", T("kpi_total_i_hint")),
-        (metrics['active_incidents'],   T("kpi_active_i"),    "#b91c1c", T("kpi_active_i_hint")),
-        (metrics['resolved_incidents'], T("kpi_resolved"),    "#15803d", T("kpi_resolved_hint")),
+        (metrics['open_complaints'],    T("kpi_open_c"),      "#b45309", T("kpi_open_c_hint")),
+        (metrics['active_incidents'],   T("kpi_active_i"),    "#991b1b", T("kpi_active_i_hint")),
         (metrics['recurrences'],        T("kpi_recurrences"), "#6d28d9", T("kpi_recurrences_hint")),
+        (metrics['resolved_incidents'], T("kpi_resolved"),    "#15803d", T("kpi_resolved_hint")),
+        (metrics['total_complaints'],   T("kpi_total_c"),     "#1e3a5f", T("kpi_total_c_hint")),
+        (metrics['total_incidents'],    T("kpi_total_i"),     "#44403c", T("kpi_total_i_hint")),
     ]
     for col, (val, label, color, hint) in zip(cols, kpis):
         with col:

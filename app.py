@@ -36,22 +36,22 @@ if st.session_state.get("_initialized_db") != str(db.DB_PATH):
     db.init_db()
     st.session_state["_initialized_db"] = str(db.DB_PATH)
 
-# ── Custom CSS (Calm Service-Operations Design System) ─────────────────────────
+# ── Custom CSS (Clean Light-Mode Service-Operations Design System) ────────────
 st.markdown("""
 <style>
 /* ---- Base & Typography ---- */
-html, body, [data-testid="stAppViewContainer"] {
-    background-color: #0b1120;
-    color: #e2e8f0;
+html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+    background-color: #ffffff;
+    color: #111827;
     font-size: 15px;
     line-height: 1.55;
 }
 [data-testid="stSidebar"] {
-    background-color: #0f172a;
-    border-right: 1px solid #1e293b;
+    background-color: #f8fafc;
+    border-right: 1px solid #e5e7eb;
 }
 [data-testid="stSidebar"] .stRadio label {
-    color: #cbd5e1 !important;
+    color: #1f2937 !important;
     font-size: 0.94rem;
     font-weight: 500;
     padding: 5px 4px;
@@ -60,26 +60,26 @@ html, body, [data-testid="stAppViewContainer"] {
 /* ---- Keyboard Focus Accessibility ---- */
 button:focus-visible, input:focus-visible, select:focus-visible,
 textarea:focus-visible, [tabindex]:focus-visible {
-    outline: 2px solid #60a5fa !important;
+    outline: 2px solid #1d4ed8 !important;
     outline-offset: 2px !important;
 }
 
 /* ---- Page Header & Orientation ---- */
 .page-header {
-    border-bottom: 1px solid #1e293b;
+    border-bottom: 1px solid #e5e7eb;
     padding-bottom: 0.85rem;
     margin-bottom: 1.25rem;
 }
 .page-title {
-    font-size: 1.65rem;
+    font-size: 1.7rem;
     font-weight: 700;
-    color: #f8fafc;
+    color: #111827;
     margin: 0;
     letter-spacing: -0.01em;
 }
 .page-subtitle {
-    color: #cbd5e1;
-    font-size: 0.93rem;
+    color: #4b5563;
+    font-size: 0.95rem;
     margin-top: 0.3rem;
 }
 
@@ -91,44 +91,47 @@ textarea:focus-visible, [tabindex]:focus-visible {
     margin-bottom: 1.25rem;
 }
 .workflow-step {
-    background: #131c31;
-    border: 1px solid #26334d;
+    background: #f8fafc;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     border-radius: 8px;
-    padding: 0.75rem 0.95rem;
+    padding: 0.8rem 1rem;
 }
 .workflow-step-num {
     font-size: 0.72rem;
     font-weight: 700;
-    color: #93c5fd;
+    color: #1d4ed8;
     text-transform: uppercase;
     letter-spacing: 0.06em;
 }
 .workflow-step-title {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: #f1f5f9;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #111827;
     margin-top: 2px;
 }
 .workflow-step-desc {
-    font-size: 0.8rem;
-    color: #94a3b8;
-    margin-top: 2px;
+    font-size: 0.82rem;
+    color: #4b5563;
+    margin-top: 3px;
 }
 
 /* ---- Cards ---- */
 .card {
-    background: #162033;
-    border: 1px solid #293548;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
     border-radius: 10px;
     padding: 1.1rem 1.3rem;
     margin-bottom: 0.9rem;
+    color: #111827;
 }
-.card-critical { border-left: 4px solid #ef4444; }
-.card-high     { border-left: 4px solid #f97316; }
-.card-medium   { border-left: 4px solid #eab308; }
-.card-low      { border-left: 4px solid #22c55e; }
+.card-critical { border-left: 4px solid #dc2626; }
+.card-high     { border-left: 4px solid #ea580c; }
+.card-medium   { border-left: 4px solid #ca8a04; }
+.card-low      { border-left: 4px solid #16a34a; }
 
-/* ---- Badges (Accessible Contrast + Icons) ---- */
+/* ---- Badges (High-Contrast Light Pills + Icons) ---- */
 .badge {
     display: inline-block;
     padding: 3px 10px;
@@ -138,55 +141,58 @@ textarea:focus-visible, [tabindex]:focus-visible {
     margin-right: 4px;
     border: 1px solid transparent;
 }
-.badge-critical      { background:#450a0a; color:#fecaca; border-color:#991b1b; }
-.badge-high          { background:#431407; color:#fed7aa; border-color:#9a3412; }
-.badge-medium        { background:#422006; color:#fef08a; border-color:#854d0e; }
-.badge-low           { background:#052e16; color:#bbf7d0; border-color:#166534; }
-.badge-open          { background:#172554; color:#bfdbfe; border-color:#1d4ed8; }
-.badge-resolved      { background:#052e16; color:#bbf7d0; border-color:#166534; }
-.badge-closed        { background:#1e293b; color:#cbd5e1; border-color:#475569; }
-.badge-active        { background:#172554; color:#bfdbfe; border-color:#1d4ed8; }
-.badge-recurrence    { background:#2e1065; color:#ddd6fe; border-color:#6d28d9; }
-.badge-inprogress    { background:#083344; color:#a5f3fc; border-color:#0e7490; }
-.badge-investigating { background:#1e3a8a; color:#dbeafe; border-color:#2563eb; }
-.badge-reopened      { background:#431407; color:#fed7aa; border-color:#c2410c; }
+.badge-critical      { background:#fef2f2; color:#991b1b; border-color:#fecaca; }
+.badge-high          { background:#fff7ed; color:#9a3412; border-color:#fed7aa; }
+.badge-medium        { background:#fefce8; color:#854d0e; border-color:#fef08a; }
+.badge-low           { background:#f0fdf4; color:#166534; border-color:#bbf7d0; }
+.badge-open          { background:#eff6ff; color:#1e40af; border-color:#bfdbfe; }
+.badge-resolved      { background:#f0fdf4; color:#166534; border-color:#bbf7d0; }
+.badge-closed        { background:#f3f4f6; color:#374151; border-color:#d1d5db; }
+.badge-active        { background:#eff6ff; color:#1e40af; border-color:#bfdbfe; }
+.badge-recurrence    { background:#f5f3ff; color:#5b21b6; border-color:#ddd6fe; }
+.badge-inprogress    { background:#ecfeff; color:#155e75; border-color:#a5f3fc; }
+.badge-investigating { background:#eff6ff; color:#1e3a8a; border-color:#93c5fd; }
+.badge-reopened      { background:#fff7ed; color:#9a3412; border-color:#fdba74; }
 
 /* ---- Recurrence Warning Box ---- */
 .recurrence-warning {
-    background: #1e1633;
-    border: 1px solid #7c3aed;
-    border-left: 4px solid #a855f7;
+    background: #faf5ff;
+    border: 1px solid #d8b4fe;
+    border-left: 4px solid #7c3aed;
     border-radius: 8px;
     padding: 1.1rem 1.25rem;
     margin: 0.9rem 0;
+    color: #1f2937;
 }
-.recurrence-warning h4 { color: #e9d5ff; margin: 0 0 0.4rem 0; font-size: 1rem; }
+.recurrence-warning h4 { color: #5b21b6; margin: 0 0 0.4rem 0; font-size: 1rem; }
 
 /* ---- Metric Tiles ---- */
 .metric-tile {
-    background: #162033;
-    border: 1px solid #293548;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
     border-radius: 10px;
     padding: 1rem 0.75rem;
     text-align: center;
 }
-.metric-value { font-size: 1.95rem; font-weight: 700; color: #60a5fa; line-height: 1.2; }
-.metric-label { font-size: 0.75rem; color: #cbd5e1; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+.metric-value { font-size: 1.95rem; font-weight: 700; color: #1d4ed8; line-height: 1.2; }
+.metric-label { font-size: 0.75rem; color: #111827; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; }
+.metric-hint  { font-size: 0.76rem; color: #4b5563; margin-top: 3px; }
 
 /* ---- Confidence Bar ---- */
-.conf-bar-wrap { background:#0f172a; border: 1px solid #334155; border-radius:4px; height:8px; overflow:hidden; margin: 4px 0; }
+.conf-bar-wrap { background:#f3f4f6; border: 1px solid #d1d5db; border-radius:4px; height:8px; overflow:hidden; margin: 4px 0; }
 .conf-bar { height:8px; border-radius:4px; }
 
 /* ---- Section Headers ---- */
 .section-header {
     font-size: 0.95rem;
     font-weight: 700;
-    color: #93c5fd;
-    border-bottom: 1px solid #1e293b;
+    color: #111827;
+    border-bottom: 1px solid #e5e7eb;
     padding-bottom: 0.4rem;
     margin-bottom: 0.85rem;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
 }
 /* ---- Hide Streamlit Chrome ---- */
 #MainMenu, footer, header { visibility: hidden; }
@@ -195,31 +201,32 @@ div[data-testid="stDecoration"] { display: none; }
 /* ---- Buttons ---- */
 .stButton > button {
     background-color: #1d4ed8;
-    color: #f8fafc;
-    border: 1px solid #2563eb;
+    color: #ffffff;
+    border: 1px solid #1e40af;
     border-radius: 6px;
     padding: 0.45rem 1.1rem;
     font-weight: 600;
 }
-.stButton > button:hover { background-color: #2563eb; border-color: #3b82f6; }
+.stButton > button:hover { background-color: #1e40af; border-color: #1e3a8a; }
 
 /* ---- Alert Boxes ---- */
-.alert-info    { background:#0f233a; border:1px solid #1e3a8a; border-left:4px solid #3b82f6; padding:0.8rem 1rem; border-radius:6px; margin:0.5rem 0; color:#e2e8f0; }
-.alert-warn    { background:#271a04; border:1px solid #78350f; border-left:4px solid #f59e0b; padding:0.8rem 1rem; border-radius:6px; margin:0.5rem 0; color:#fef3c7; }
-.alert-success { background:#062814; border:1px solid #166534; border-left:4px solid #22c55e; padding:0.8rem 1rem; border-radius:6px; margin:0.5rem 0; color:#dcfce7; }
+.alert-info    { background:#eff6ff; border:1px solid #bfdbfe; border-left:4px solid #2563eb; padding:0.8rem 1rem; border-radius:6px; margin:0.5rem 0; color:#111827; }
+.alert-warn    { background:#fffbeb; border:1px solid #fde68a; border-left:4px solid #d97706; padding:0.8rem 1rem; border-radius:6px; margin:0.5rem 0; color:#111827; }
+.alert-success { background:#f0fdf4; border:1px solid #bbf7d0; border-left:4px solid #16a34a; padding:0.8rem 1rem; border-radius:6px; margin:0.5rem 0; color:#111827; }
 
 /* ---- Resolution Memory Timeline ---- */
 .timeline {
     position: relative;
     margin: 0.75rem 0 1rem 0.5rem;
     padding-left: 1.5rem;
-    border-left: 2px solid #334155;
+    border-left: 2px solid #d1d5db;
 }
 .timeline-item {
     position: relative;
     margin-bottom: 0.9rem;
-    background: #131c31;
-    border: 1px solid #293548;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     border-radius: 8px;
     padding: 0.75rem 1rem;
 }
@@ -230,16 +237,16 @@ div[data-testid="stDecoration"] { display: none; }
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    border: 2px solid #0b1120;
+    border: 2px solid #ffffff;
 }
-.dot-created    { background: #3b82f6; }
-.dot-resolved   { background: #22c55e; }
-.dot-failed     { background: #f97316; }
-.dot-recurrence { background: #a855f7; }
-.timeline-date  { font-size: 0.78rem; color: #cbd5e1; font-weight: 600; }
-.timeline-title { font-size: 0.92rem; font-weight: 700; color: #f8fafc; margin-top: 2px; }
-.timeline-body  { font-size: 0.86rem; color: #e2e8f0; margin-top: 4px; }
-.timeline-note  { font-size: 0.82rem; color: #cbd5e1; margin-top: 4px; }
+.dot-created    { background: #2563eb; }
+.dot-resolved   { background: #16a34a; }
+.dot-failed     { background: #ea580c; }
+.dot-recurrence { background: #7c3aed; }
+.timeline-date  { font-size: 0.78rem; color: #4b5563; font-weight: 600; }
+.timeline-title { font-size: 0.92rem; font-weight: 700; color: #111827; margin-top: 2px; }
+.timeline-body  { font-size: 0.86rem; color: #1f2937; margin-top: 4px; }
+.timeline-note  { font-size: 0.82rem; color: #4b5563; margin-top: 4px; }
 
 @media (max-width: 768px) {
     .workflow-strip { grid-template-columns: 1fr; }
@@ -265,8 +272,8 @@ LOCATIONS = [
     "Campus Main Gate - Bus Stop", "Transport Yard", "Other",
 ]
 
-SEV_COLOR = {"Critical": "#ef4444", "High": "#f97316", "Medium": "#eab308", "Low": "#22c55e"}
-CONF_COLOR = {"High": "#22c55e", "Moderate": "#eab308", "Low": "#f97316", "Speculative": "#94a3b8"}
+SEV_COLOR = {"Critical": "#dc2626", "High": "#ea580c", "Medium": "#ca8a04", "Low": "#16a34a"}
+CONF_COLOR = {"High": "#15803d", "Moderate": "#a16207", "Low": "#c2410c", "Speculative": "#4b5563"}
 
 
 def esc(val):
@@ -309,11 +316,13 @@ def page_header(title, subtitle):
     """, unsafe_allow_html=True)
 
 
-def metric_tile(value, label, color="#60a5fa"):
+def metric_tile(value, label, color="#1d4ed8", hint=""):
+    hint_html = f'<div class="metric-hint">{esc(hint)}</div>' if hint else ""
     return f"""
     <div class="metric-tile">
         <div class="metric-value" style="color:{color}">{value}</div>
-        <div class="metric-label">{label}</div>
+        <div class="metric-label">{esc(label)}</div>
+        {hint_html}
     </div>"""
 
 
@@ -398,14 +407,14 @@ def render_ai_analysis_card(analysis):
     st.markdown(f"""
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <span style="font-weight:700;font-size:1rem;color:#60a5fa;">🧠 AI Intelligence Analysis</span>
+        <span style="font-weight:700;font-size:1rem;color:#1d4ed8;">🧠 AI Intelligence Analysis</span>
         <span class="badge {badge_cls}">{badge_ico} {esc(analysis.get('source_label', 'Fallback Mode'))}</span>
       </div>
       {err_html}
-      <div style="font-size:0.88rem;color:#e2e8f0;margin-bottom:8px;">
+      <div style="font-size:0.9rem;color:#111827;margin-bottom:8px;">
         <strong>Summary:</strong> {esc(analysis.get('summary', ''))}
       </div>
-      <div style="font-size:0.82rem;color:#cbd5e1;margin-bottom:10px;">
+      <div style="font-size:0.84rem;color:#374151;margin-bottom:10px;">
         <strong>Category:</strong> {esc(analysis.get('category'))} &nbsp;|&nbsp;
         <strong>Department:</strong> {esc(analysis.get('department'))} &nbsp;|&nbsp;
         <strong>Suggested Severity:</strong> {esc(analysis.get('severity_suggestion'))} &nbsp;|&nbsp;
@@ -413,23 +422,23 @@ def render_ai_analysis_card(analysis):
         <br><strong>Keywords:</strong> <code>{kws}</code>
         <br><strong>Possible Related Issue:</strong> {esc(analysis.get('possible_related_issue'))}
       </div>
-      <div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:0.75rem 1rem;margin-bottom:8px;">
-        <div style="font-size:0.8rem;font-weight:700;color:#93c5fd;text-transform:uppercase;letter-spacing:.05em;">
+      <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;padding:0.75rem 1rem;margin-bottom:8px;">
+        <div style="font-size:0.8rem;font-weight:700;color:#1e40af;text-transform:uppercase;letter-spacing:.05em;">
           📌 Observed Evidence (Facts)
         </div>
-        <ul style="margin:4px 0 0 18px;font-size:0.84rem;color:#cbd5e1;">{obs_items}</ul>
+        <ul style="margin:4px 0 0 18px;font-size:0.85rem;color:#1f2937;">{obs_items}</ul>
       </div>
-      <div style="background:#1c1917;border:1px solid #78350f;border-radius:8px;padding:0.75rem 1rem;">
-        <div style="font-size:0.8rem;font-weight:700;color:#fbbf24;text-transform:uppercase;letter-spacing:.05em;">
+      <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:0.75rem 1rem;">
+        <div style="font-size:0.8rem;font-weight:700;color:#92400e;text-transform:uppercase;letter-spacing:.05em;">
           🔬 AI Hypothesis (Not Confirmed)
         </div>
-        <div style="font-size:0.88rem;color:#fef3c7;margin-top:4px;">
+        <div style="font-size:0.9rem;color:#111827;margin-top:4px;">
           <strong>{esc(analysis.get('probable_root_cause'))}</strong>
         </div>
         <div style="font-size:0.82rem;color:{conf_color};margin-top:4px;">
           <strong>Confidence:</strong> {esc(analysis.get('confidence'))} — {esc(analysis.get('confidence_explanation'))}
         </div>
-        <div style="font-size:0.84rem;color:#cbd5e1;margin-top:6px;">
+        <div style="font-size:0.85rem;color:#1f2937;margin-top:6px;">
           <strong>Preventive Recommendation:</strong> {esc(analysis.get('preventive_action'))}
         </div>
       </div>
@@ -441,8 +450,8 @@ def render_ai_analysis_card(analysis):
 with st.sidebar:
     st.markdown("""
     <div style="padding: 0.5rem 0 1.2rem 0;">
-        <div style="font-size:1.6rem;font-weight:800;color:#60a5fa;">🔍 GrievanceIQ</div>
-        <div style="font-size:0.78rem;color:#94a3b8;margin-top:4px;line-height:1.35;">
+        <div style="font-size:1.6rem;font-weight:800;color:#1d4ed8;">🔍 GrievanceIQ</div>
+        <div style="font-size:0.8rem;color:#4b5563;margin-top:4px;line-height:1.35;">
           We don't just close complaints. We close the causes behind them.
         </div>
     </div>
@@ -460,19 +469,19 @@ with st.sidebar:
     # Quick stats in sidebar
     metrics = db.get_dashboard_metrics()
     st.markdown(f"""
-    <div style="font-size:0.75rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;font-weight:700;">Quick Stats</div>
+    <div style="font-size:0.75rem;color:#4b5563;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;font-weight:700;">Quick Stats</div>
     <div style="display:flex;flex-direction:column;gap:4px;">
-      <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #1e293b;">
-        <span style="color:#94a3b8;font-size:0.85rem;">Open</span>
-        <span style="color:#60a5fa;font-weight:700">{metrics['open_complaints']}</span>
+      <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #e5e7eb;">
+        <span style="color:#374151;font-size:0.85rem;">Open Complaints</span>
+        <span style="color:#1d4ed8;font-weight:700">{metrics['open_complaints']}</span>
       </div>
-      <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #1e293b;">
-        <span style="color:#94a3b8;font-size:0.85rem;">Incidents</span>
-        <span style="color:#f97316;font-weight:700">{metrics['active_incidents']}</span>
+      <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #e5e7eb;">
+        <span style="color:#374151;font-size:0.85rem;">Active Incidents</span>
+        <span style="color:#c2410c;font-weight:700">{metrics['active_incidents']}</span>
       </div>
       <div style="display:flex;justify-content:space-between;padding:4px 0;">
-        <span style="color:#94a3b8;font-size:0.85rem;">Recurrences</span>
-        <span style="color:#a855f7;font-weight:700">{metrics['recurrences']}</span>
+        <span style="color:#374151;font-size:0.85rem;">Recurrences</span>
+        <span style="color:#6d28d9;font-weight:700">{metrics['recurrences']}</span>
       </div>
     </div>
     """, unsafe_allow_html=True)
@@ -480,7 +489,7 @@ with st.sidebar:
     st.markdown("---")
 
     # Demo Mode controls (isolated from real user data)
-    st.markdown('<div style="font-size:0.75rem;color:#94a3b8;margin-bottom:8px;font-weight:700;">DEMO MODE (JUDGES)</div>', unsafe_allow_html=True)
+    st.markdown('<div style="font-size:0.75rem;color:#4b5563;margin-bottom:8px;font-weight:700;">DEMO MODE (JUDGES)</div>', unsafe_allow_html=True)
     if not st.session_state["demo_mode"]:
         if st.button("🎬 Load Sample Dataset (Demo Mode)", width="stretch"):
             st.session_state["demo_mode"] = True
@@ -529,8 +538,8 @@ with st.sidebar:
 # ── Prominent Demo Mode Banner ─────────────────────────────────────────────────
 if st.session_state["demo_mode"]:
     st.markdown("""
-    <div style="background:#172554;border:1px solid #3b82f6;border-left:4px solid #60a5fa;border-radius:8px;padding:0.75rem 1rem;margin-bottom:1.1rem;">
-      <span style="color:#eff6ff;font-size:0.9rem;">
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid #1d4ed8;border-radius:8px;padding:0.75rem 1rem;margin-bottom:1.1rem;">
+      <span style="color:#111827;font-size:0.9rem;">
         🎬 <strong>DEMO MODE ACTIVE (Sample Data Only)</strong> — Viewing an isolated 30-complaint campus sample dataset (<code>grievanceiq_demo.db</code>). Real operational records are stored separately and remain untouched.
       </span>
     </div>
@@ -569,31 +578,46 @@ if page == "📊 Dashboard":
 
     metrics = db.get_dashboard_metrics()
 
-    # Top KPI tiles
+    st.markdown("""
+    <div style="font-size:0.9rem;color:#374151;margin-bottom:0.75rem;">
+      This dashboard summarizes all recorded campus complaints and grouped incidents from the database.
+      Use the key numbers below to spot open backlogs, active group investigations, and issues that returned after being marked fixed.
+    </div>
+    """, unsafe_allow_html=True)
+
+    # Top KPI tiles (clear order with beginner-friendly hints)
     cols = st.columns(6)
     kpis = [
-        (metrics['total_complaints'], "Total Complaints", "#60a5fa"),
-        (metrics['open_complaints'],  "Open",             "#f97316"),
-        (metrics['total_incidents'],  "Total Incidents",  "#eab308"),
-        (metrics['active_incidents'], "Active Incidents", "#ef4444"),
-        (metrics['resolved_incidents'], "Resolved",       "#22c55e"),
-        (metrics['recurrences'],      "⚠ Recurrences",   "#a855f7"),
+        (metrics['total_complaints'],   "Total Complaints", "#1d4ed8", "All individual reports"),
+        (metrics['open_complaints'],    "Open Complaints",  "#c2410c", "Awaiting action"),
+        (metrics['total_incidents'],    "Total Incidents",  "#374151", "Grouped issue clusters"),
+        (metrics['active_incidents'],   "Active Incidents", "#b91c1c", "Currently being handled"),
+        (metrics['resolved_incidents'], "Resolved",         "#15803d", "Marked fixed"),
+        (metrics['recurrences'],        "🔁 Recurrences",   "#6d28d9", "Returned after fix"),
     ]
-    for col, (val, label, color) in zip(cols, kpis):
+    for col, (val, label, color, hint) in zip(cols, kpis):
         with col:
-            st.markdown(metric_tile(val, label, color), unsafe_allow_html=True)
+            st.markdown(metric_tile(val, label, color, hint), unsafe_allow_html=True)
+
+    with st.expander("ℹ️ Quick Guide: Complaints vs. Incidents vs. Recurrences"):
+        st.markdown("""
+- **Complaint:** A single report submitted by a student or staff member (e.g., *"Wi-Fi down in Block B"*).
+- **Incident:** A group of related complaints pointing to the same underlying problem.
+- **Open vs. Resolved:** **Open** items still need attention; **Resolved** items have a recorded fix in Resolution Memory.
+- **Recurrence:** A previously resolved incident where similar complaints have returned, suggesting the earlier fix may not have addressed the root cause.
+        """)
 
     st.markdown("<br>", unsafe_allow_html=True)
 
     if metrics['total_complaints'] == 0:
         st.markdown("""
         <div class="card" style="text-align:center;padding:2rem;">
-          <div style="font-size:1.15rem;font-weight:700;color:#e2e8f0;margin-bottom:6px;">
-            Welcome to GrievanceIQ
+          <div style="font-size:1.18rem;font-weight:700;color:#111827;margin-bottom:6px;">
+            Welcome to GrievanceIQ — No Complaints Recorded Yet
           </div>
-          <div style="color:#cbd5e1;font-size:0.92rem;max-width:640px;margin:0 auto;">
+          <div style="color:#4b5563;font-size:0.93rem;max-width:650px;margin:0 auto;">
             Your live operational database starts empty on a fresh deployment (local <code>.db</code> files are excluded from Git).
-            Submit a real complaint via <strong>📝 Submit Complaint</strong>, or click below to explore 30 sample campus complaints in isolated <strong>Demo Mode</strong>.
+            You can submit a real complaint via <strong>📝 Submit Complaint</strong>, or click below to explore 30 sample campus complaints in isolated <strong>Demo Mode</strong>.
           </div>
         </div>
         """, unsafe_allow_html=True)
@@ -609,11 +633,13 @@ if page == "📊 Dashboard":
                 st.rerun()
     else:
 
+        st.markdown("### What Issues Are Being Reported & How Urgent Are They?")
         # Charts row 1
         c1, c2 = st.columns(2)
 
         with c1:
             st.markdown('<div class="section-header">Complaints by Category (All Time)</div>', unsafe_allow_html=True)
+            st.caption("Measures total number of complaints submitted in each campus category.")
             if metrics['by_category']:
                 df_cat = pd.DataFrame(metrics['by_category'])
                 fig = px.bar(df_cat, x='cnt', y='category', orientation='h',
@@ -621,10 +647,10 @@ if page == "📊 Dashboard":
                              labels={'cnt': 'Complaints', 'category': 'Category'})
                 fig.update_layout(
                     paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                    font_color='#cbd5e1', showlegend=False, coloraxis_showscale=False,
+                    font_color='#111827', showlegend=False, coloraxis_showscale=False,
                     margin=dict(l=0, r=0, t=10, b=0), height=280,
-                    xaxis=dict(title='Number of complaints', gridcolor='#1e293b'),
-                    yaxis=dict(title='', gridcolor='#1e293b')
+                    xaxis=dict(title='Number of complaints', gridcolor='#e5e7eb'),
+                    yaxis=dict(title='', gridcolor='#e5e7eb')
                 )
                 st.plotly_chart(fig, width="stretch")
             else:
@@ -632,9 +658,10 @@ if page == "📊 Dashboard":
 
         with c2:
             st.markdown('<div class="section-header">Severity Distribution (% of Total)</div>', unsafe_allow_html=True)
+            st.caption("Share of all recorded complaints by urgency level (Low, Medium, High, Critical).")
             if metrics['by_severity']:
                 df_sev = pd.DataFrame(metrics['by_severity'])
-                colors = [SEV_COLOR.get(s, '#94a3b8') for s in df_sev['severity']]
+                colors = [SEV_COLOR.get(s, '#6b7280') for s in df_sev['severity']]
                 labels_with_ico = [f"{SEV_ICON.get(s, '')} {s}" for s in df_sev['severity']]
                 fig2 = go.Figure(go.Pie(
                     labels=labels_with_ico, values=df_sev['cnt'],
@@ -642,20 +669,22 @@ if page == "📊 Dashboard":
                     textinfo='label+percent', textfont_size=12,
                 ))
                 fig2.update_layout(
-                    paper_bgcolor='rgba(0,0,0,0)', font_color='#cbd5e1',
+                    paper_bgcolor='rgba(0,0,0,0)', font_color='#111827',
                     margin=dict(l=0, r=0, t=10, b=0), height=280,
                     showlegend=True,
-                    legend=dict(font=dict(color='#cbd5e1'), bgcolor='rgba(0,0,0,0)')
+                    legend=dict(font=dict(color='#111827'), bgcolor='rgba(0,0,0,0)')
                 )
                 st.plotly_chart(fig2, width="stretch")
             else:
                 st.info("No severity data yet.")
 
+        st.markdown("### Where Are Issues Concentrated & Recent Volume Trend?")
         # Charts row 2
         c3, c4 = st.columns(2)
 
         with c3:
             st.markdown('<div class="section-header">Top Affected Locations (Top 8)</div>', unsafe_allow_html=True)
+            st.caption("Locations with the highest total complaint count across all recorded dates.")
             if metrics['by_location']:
                 df_loc = pd.DataFrame(metrics['by_location'])
                 fig3 = px.bar(df_loc, x='location', y='cnt',
@@ -663,10 +692,10 @@ if page == "📊 Dashboard":
                               labels={'cnt': 'Complaints', 'location': 'Location'})
                 fig3.update_layout(
                     paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                    font_color='#cbd5e1', showlegend=False, coloraxis_showscale=False,
+                    font_color='#111827', showlegend=False, coloraxis_showscale=False,
                     margin=dict(l=0, r=0, t=10, b=0), height=260,
-                    xaxis=dict(title='', gridcolor='#1e293b', tickangle=-30),
-                    yaxis=dict(title='Complaints', gridcolor='#1e293b')
+                    xaxis=dict(title='', gridcolor='#e5e7eb', tickangle=-30),
+                    yaxis=dict(title='Complaints', gridcolor='#e5e7eb')
                 )
                 st.plotly_chart(fig3, width="stretch")
             else:
@@ -674,21 +703,22 @@ if page == "📊 Dashboard":
 
         with c4:
             st.markdown('<div class="section-header">Daily Complaint Volume (Last 14 Days)</div>', unsafe_allow_html=True)
+            st.caption("Number of complaints submitted per day over the past 14 days.")
             if metrics['trend']:
                 df_trend = pd.DataFrame(metrics['trend'])
                 fig4 = go.Figure(go.Scatter(
                     x=df_trend['day'], y=df_trend['cnt'],
                     mode='lines+markers', fill='tozeroy',
-                    line=dict(color='#60a5fa', width=2),
-                    fillcolor='rgba(96,165,250,0.1)',
-                    marker=dict(size=6, color='#60a5fa')
+                    line=dict(color='#1d4ed8', width=2),
+                    fillcolor='rgba(29,78,216,0.08)',
+                    marker=dict(size=6, color='#1d4ed8')
                 ))
                 fig4.update_layout(
                     paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                    font_color='#cbd5e1', showlegend=False,
+                    font_color='#111827', showlegend=False,
                     margin=dict(l=0, r=0, t=10, b=0), height=260,
-                    xaxis=dict(title='Date', gridcolor='#1e293b'),
-                    yaxis=dict(title='Complaints / day', gridcolor='#1e293b')
+                    xaxis=dict(title='Date', gridcolor='#e5e7eb'),
+                    yaxis=dict(title='Complaints / day', gridcolor='#e5e7eb')
                 )
                 st.plotly_chart(fig4, width="stretch")
             else:
@@ -699,7 +729,7 @@ if page == "📊 Dashboard":
             st.markdown(f"""
             <div class="recurrence-warning">
               <h4>🔁 Recurrence Signal — {metrics['recurrences']} Active Recurrence(s) Detected</h4>
-              <p style="color:#e9d5ff;margin:0;font-size:0.9rem;">
+              <p style="color:#1f2937;margin:0;font-size:0.9rem;">
                 Previously resolved incidents have new matching complaints. Earlier fixes may have addressed symptoms rather than the underlying cause.
                 Open <strong>🔁 Recurrence Tracker</strong> in the sidebar to review prior resolutions and follow-up hypotheses.
               </p>
@@ -862,11 +892,11 @@ elif page == "📝 Submit Complaint":
                 st.markdown(f"""
                 <div class="recurrence-warning">
                   <h4>⚠ Possible recurrence detected — {int(score*100)}% Match</h4>
-                  <p style="color:#e9d5ff;margin:6px 0 0 0;font-size:0.95rem;line-height:1.5;">
+                  <p style="color:#1f2937;margin:6px 0 0 0;font-size:0.95rem;line-height:1.5;">
                     <strong>⚠ Possible recurrence detected. Similar complaints have appeared after the previous resolution.
                     The original incident may require further investigation.</strong><br>
-                    Matched <strong>Incident #{incident['id']}: {incident['title']}</strong>, previously resolved by:
-                    <em>"{prev_action}"</em>.
+                    Matched <strong>Incident #{incident['id']}: {esc(incident['title'])}</strong>, previously resolved by:
+                    <em>"{esc(prev_action)}"</em>.
                   </p>
                 </div>
                 """, unsafe_allow_html=True)
@@ -874,21 +904,21 @@ elif page == "📝 Submit Complaint":
                 st.markdown(f"""
                 <div class="alert-info">
                   <strong>🔎 Why the system flagged this as a possible recurrence:</strong><br>
-                  • {cat_txt} &nbsp;|&nbsp; {loc_txt}<br>
-                  • <strong>Similarity Score:</strong> {int(score*100)}% &nbsp;|&nbsp; <strong>Shared terms:</strong> <code>{kw_txt}</code>
+                  • {cat_txt} &nbsp;|&nbsp; {esc(loc_txt)}<br>
+                  • <strong>Similarity Score:</strong> {int(score*100)}% &nbsp;|&nbsp; <strong>Shared terms:</strong> <code>{esc(kw_txt)}</code>
                 </div>
                 """, unsafe_allow_html=True)
 
                 if history:
                     st.markdown("**🗂 Previous Resolution Record:**")
                     for h in history:
-                        fix_notes_html = f"<div style='color:#94a3b8;font-size:0.84rem;margin-top:6px;'><strong>Notes on what was fixed:</strong> {h['fix_notes']}</div>" if h.get('fix_notes') else ""
+                        fix_notes_html = f"<div style='color:#4b5563;font-size:0.84rem;margin-top:6px;'><strong>Notes on what was fixed:</strong> {esc(h['fix_notes'])}</div>" if h.get('fix_notes') else ""
                         st.markdown(f"""
                         <div class="card">
-                          <div style="font-size:0.8rem;color:#94a3b8">
-                            <strong>Handled by:</strong> {h['resolved_by']} &nbsp;·&nbsp; <strong>Resolution Date:</strong> {h['resolved_at'][:10]}
+                          <div style="font-size:0.8rem;color:#4b5563">
+                            <strong>Handled by:</strong> {esc(h['resolved_by'])} &nbsp;·&nbsp; <strong>Resolution Date:</strong> {esc(h['resolved_at'][:10])}
                           </div>
-                          <div style="margin-top:6px;color:#e2e8f0"><strong>Action taken:</strong> {h['action_taken']}</div>
+                          <div style="margin-top:6px;color:#111827"><strong>Action taken:</strong> {esc(h['action_taken'])}</div>
                           {fix_notes_html}
                         </div>
                         """, unsafe_allow_html=True)
@@ -918,8 +948,8 @@ elif page == "📝 Submit Complaint":
                         <span style="font-weight:600">#{c['id']}: {c['title']}</span>
                         {severity_badge(c['severity'])}
                       </div>
-                      <div style="color:#94a3b8;font-size:0.82rem;margin-top:4px;">
-                        📍 {c['location']} · Match: <strong style="color:#60a5fa">{int(r['score']*100)}%</strong> · {r['reason']}
+                      <div style="color:#4b5563;font-size:0.82rem;margin-top:4px;">
+                        📍 {esc(c['location'])} · Match: <strong style="color:#1d4ed8">{int(r['score']*100)}%</strong> · {esc(r['reason'])}
                       </div>
                     </div>
                     """, unsafe_allow_html=True)
@@ -986,7 +1016,7 @@ elif page == "📋 All Complaints":
         search_query=search if search else None
     )
 
-    st.markdown(f"<div style='color:#cbd5e1;font-size:0.86rem;margin-bottom:0.9rem'>Showing <strong>{len(complaints)}</strong> complaint(s)</div>", unsafe_allow_html=True)
+    st.markdown(f"<div style='color:#374151;font-size:0.88rem;margin-bottom:0.9rem'>Showing <strong>{len(complaints)}</strong> complaint(s)</div>", unsafe_allow_html=True)
 
     if not complaints:
         st.info("No complaints match your current search or filters. Clear the filters or load Demo Mode from the sidebar.")
@@ -1138,7 +1168,7 @@ elif page == "⚡ Incidents & Clusters":
                       {status_badge(incident['status'])}
                       {conf_badge}
                       {severity_badge("High") if incident['status'] == 'Recurrence' else ''}
-                      <span style="color:#94a3b8;font-size:0.82rem">📍 {incident['location']}  ·  🏷 {incident['category']}  ·  🗓 {first_dt} → {last_dt}</span>
+                      <span style="color:#4b5563;font-size:0.82rem">📍 {esc(incident['location'])}  ·  🏷 {esc(incident['category'])}  ·  🗓 {first_dt} → {last_dt}</span>
                     </div>
                     """, unsafe_allow_html=True)
                 with conf_col:
@@ -1163,7 +1193,7 @@ elif page == "⚡ Incidents & Clusters":
                     st.markdown(f"""
                     <div class="recurrence-warning">
                       <h4>🔁 This incident is a confirmed RECURRENCE</h4>
-                      <p style="color:#c4b5fd;margin:4px 0 0 0;font-size:0.88rem;">
+                      <p style="color:#1f2937;margin:4px 0 0 0;font-size:0.88rem;">
                         New complaints matching a previously resolved incident have appeared.
                         Recurrence count: <strong>{incident.get('recurrence_count', 1)}</strong>
                       </p>
@@ -1194,9 +1224,9 @@ elif page == "⚡ Incidents & Clusters":
                             </span>
                           </div>
                           {conf_bar_html(h['confidence'], h['confidence_label'])}
-                          <div style="color:#64748b;font-size:0.8rem;margin-top:4px;">
-                            Evidence: {h['evidence_count']} complaint(s) · 
-                            Keywords: <code style="color:#93c5fd">{', '.join(h['top_keywords'])}</code>
+                          <div style="color:#4b5563;font-size:0.8rem;margin-top:4px;">
+                            Evidence: {h['evidence_count']} complaint(s) ·
+                            Keywords: <code style="color:#1d4ed8">{esc(', '.join(h['top_keywords']))}</code>
                           </div>
                         </div>
                         """, unsafe_allow_html=True)
@@ -1225,9 +1255,9 @@ elif page == "⚡ Incidents & Clusters":
                             <span style="font-weight:600">#{c['id']}: {c['title']}</span>
                             {severity_badge(c['severity'])} {status_badge(c['status'])}
                           </div>
-                          <div style="color:#94a3b8;font-size:0.82rem;margin-top:4px;">{c['description'][:120]}…</div>
-                          <div style="color:#64748b;font-size:0.78rem;margin-top:4px;">
-                            Similarity: <strong style="color:#60a5fa">{int(c.get('similarity_score',0)*100)}%</strong> · {c.get('link_reason','—')}
+                          <div style="color:#374151;font-size:0.84rem;margin-top:4px;">{esc(c['description'][:120])}…</div>
+                          <div style="color:#4b5563;font-size:0.78rem;margin-top:4px;">
+                            Similarity: <strong style="color:#1d4ed8">{int(c.get('similarity_score',0)*100)}%</strong> · {esc(c.get('link_reason','—'))}
                           </div>
                         </div>
                         """, unsafe_allow_html=True)
@@ -1349,16 +1379,16 @@ elif page == "🔁 Recurrence Tracker":
             r_hist = db.get_resolution_history(r_inc['id'])
             prev_res_txt = r_hist[0]['action_taken'] if r_hist else "No prior resolution recorded"
             st.markdown(f"""
-            <div class="card" style="border-left:4px solid #f97316;margin-bottom:0.6rem;">
+            <div class="card" style="border-left:4px solid #ea580c;margin-bottom:0.6rem;">
               <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span style="font-weight:700;color:#fed7aa;">🔓 Incident #{r_inc['id']}: {r_inc['title']}</span>
+                <span style="font-weight:700;color:#9a3412;">🔓 Incident #{r_inc['id']}: {esc(r_inc['title'])}</span>
                 {status_badge('Reopened')}
               </div>
-              <div style="color:#94a3b8;font-size:0.82rem;margin-top:4px;">
-                📍 {r_inc['location']} · 🏷 {r_inc['category']} · Complaints: {r_inc['complaint_count']} · Recurrences: {r_inc.get('recurrence_count', 0)}
+              <div style="color:#4b5563;font-size:0.82rem;margin-top:4px;">
+                📍 {esc(r_inc['location'])} · 🏷 {esc(r_inc['category'])} · Complaints: {r_inc['complaint_count']} · Recurrences: {r_inc.get('recurrence_count', 0)}
               </div>
-              <div style="color:#cbd5e1;font-size:0.84rem;margin-top:6px;">
-                <strong>Previous Resolution:</strong> {prev_res_txt}
+              <div style="color:#111827;font-size:0.85rem;margin-top:6px;">
+                <strong>Previous Resolution:</strong> {esc(prev_res_txt)}
               </div>
             </div>
             """, unsafe_allow_html=True)
@@ -1394,9 +1424,9 @@ elif page == "🔁 Recurrence Tracker":
                 days_badge = f" · ⏱ {days_between} day(s) after resolution" if days_between is not None else ""
                 st.markdown(f"""
                 <div class="recurrence-warning" style="margin-bottom:0.8rem;">
-                  <h4 style="margin-bottom:4px;">⚠ Incident #{inc['id']}: {inc['title']}</h4>
-                  <div style="color:#cbd5e1;font-size:0.84rem">
-                    📍 {inc['location']} · 🏷 {inc['category']} · Recurrences: <strong>{inc.get('recurrence_count', 1)}</strong>{days_badge}
+                  <h4 style="margin-bottom:4px;">⚠ Incident #{inc['id']}: {esc(inc['title'])}</h4>
+                  <div style="color:#374151;font-size:0.84rem">
+                    📍 {esc(inc['location'])} · 🏷 {esc(inc['category'])} · Recurrences: <strong>{inc.get('recurrence_count', 1)}</strong>{days_badge}
                   </div>
                 </div>
                 """, unsafe_allow_html=True)
@@ -1415,7 +1445,7 @@ elif page == "🔁 Recurrence Tracker":
                     st.markdown(f"""
                     <div class="card card-{c['severity'].lower()}" style="padding:0.7rem 1rem;margin-bottom:4px;">
                       <div style="font-weight:600;font-size:0.88rem">#{c['id']}: {c['title']}</div>
-                      <div style="color:#94a3b8;font-size:0.78rem">{c['location']} · {c['created_at'][:10]}</div>
+                      <div style="color:#4b5563;font-size:0.78rem">{esc(c['location'])} · {esc(c['created_at'][:10])}</div>
                     </div>
                     """, unsafe_allow_html=True)
 
@@ -1424,21 +1454,21 @@ elif page == "🔁 Recurrence Tracker":
                 if all_history:
                     for h in all_history:
                         recurred_ico = "❌ Failed" if h['recurred'] else "✅"
-                        fix_notes_html = f"<div style='color:#94a3b8;font-size:0.78rem;margin-top:4px;'>Notes: {h['fix_notes']}</div>" if h.get('fix_notes') else ""
+                        fix_notes_html = f"<div style='color:#4b5563;font-size:0.78rem;margin-top:4px;'>Notes: {esc(h['fix_notes'])}</div>" if h.get('fix_notes') else ""
                         meta_line = (
-                            f"Prev. complaints: {h.get('previous_complaint_count', 0)} · "
+                            f"Complaints at resolution: {h.get('previous_complaint_count', 0)} · "
                             f"Follow-up: {h.get('followup_status', 'Monitoring')}"
                         )
                         st.markdown(f"""
                         <div class="card" style="padding:0.7rem 1rem;margin-bottom:4px;">
-                          <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#94a3b8;">
-                            <span>{h['resolved_by']} · {h['resolved_at'][:10]}</span>
+                          <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#4b5563;">
+                            <span>{esc(h['resolved_by'])} · {esc(h['resolved_at'][:10])}</span>
                             <span>{recurred_ico}</span>
                           </div>
-                          <div style="color:#e2e8f0;font-size:0.85rem;margin-top:4px;">{h['action_taken']}</div>
+                          <div style="color:#111827;font-size:0.85rem;margin-top:4px;">{esc(h['action_taken'])}</div>
                           {fix_notes_html}
-                          <div style="color:#64748b;font-size:0.76rem;margin-top:4px;">{meta_line}</div>
-                          {'<div style="color:#f97316;font-size:0.78rem;margin-top:3px;">⚠ Did not hold — previous action may have treated symptom only</div>' if h['recurred'] else ''}
+                          <div style="color:#4b5563;font-size:0.76rem;margin-top:4px;">{esc(meta_line)}</div>
+                          {'<div style="color:#c2410c;font-size:0.78rem;margin-top:3px;">⚠ Did not hold — previous action may have treated symptom only</div>' if h['recurred'] else ''}
                         </div>
                         """, unsafe_allow_html=True)
                 else:
@@ -1459,16 +1489,16 @@ elif page == "🔁 Recurrence Tracker":
                     conf_color = CONF_COLOR.get(top['confidence_label'], '#94a3b8')
                     st.markdown(f"""
                     <div class="card">
-                      <div style="font-size:0.82rem;color:#64748b;margin-bottom:4px;">Top probable root-cause hypothesis:</div>
-                      <div style="font-weight:600;color:#e2e8f0">{top['hypothesis']}</div>
+                      <div style="font-size:0.82rem;color:#4b5563;margin-bottom:4px;">Top probable root-cause hypothesis:</div>
+                      <div style="font-weight:600;color:#111827">{esc(top['hypothesis'])}</div>
                       <div style="color:{conf_color};font-size:0.8rem;margin-top:4px;">
-                        {top['confidence_label']} confidence ({int(top['confidence']*100)}%) ·
-                        Keywords: {', '.join(top['top_keywords'][:5])}
+                        {esc(top['confidence_label'])} confidence ({int(top['confidence']*100)}%) ·
+                        Keywords: {esc(', '.join(top['top_keywords'][:5]))}
                       </div>
-                      <div style="color:#cbd5e1;font-size:0.83rem;margin-top:8px;">
+                      <div style="color:#374151;font-size:0.84rem;margin-top:8px;">
                         <strong>Investigate differently next:</strong>
                         <ul style="margin:4px 0 0 18px;">
-                          {''.join(f'<li>{item}</li>' for item in followups)}
+                          {''.join(f'<li>{esc(item)}</li>' for item in followups)}
                         </ul>
                       </div>
                     </div>
@@ -1476,8 +1506,8 @@ elif page == "🔁 Recurrence Tracker":
             else:
                 st.markdown(f"""
                 <div class="card">
-                  <ul style="margin:0 0 0 18px;color:#cbd5e1;font-size:0.85rem;">
-                    {''.join(f'<li>{item}</li>' for item in followups)}
+                  <ul style="margin:0 0 0 18px;color:#374151;font-size:0.85rem;">
+                    {''.join(f'<li>{esc(item)}</li>' for item in followups)}
                   </ul>
                 </div>
                 """, unsafe_allow_html=True)
@@ -1549,16 +1579,16 @@ elif page == "🧠 Root-Cause Intelligence":
         )
         conf_lvl = rci.get("confidence_level", "Low")
         conf_score_map = {"High": 0.85, "Medium": 0.62, "Low": 0.35}
-        conf_color_map = {"High": "#22c55e", "Medium": "#eab308", "Low": "#f97316"}
+        conf_color_map = {"High": "#15803d", "Medium": "#a16207", "Low": "#c2410c"}
 
         if rci.get("error_note"):
             st.warning(rci["error_note"])
 
         st.markdown(f"""
-        <div style="display:flex;justify-content:space-between;align-items:center;margin:0.5rem 0 1rem 0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:0.5rem 0 1rem 0;flex-wrap:wrap;gap:8px;">
           <div>{status_badge(selected_inc['status'])} {src_badge}</div>
-          <div style="color:#94a3b8;font-size:0.84rem;">
-            📍 {selected_inc['location']} &nbsp;·&nbsp; 🏷 {selected_inc['category']} &nbsp;·&nbsp;
+          <div style="color:#4b5563;font-size:0.86rem;">
+            📍 {esc(selected_inc['location'])} &nbsp;·&nbsp; 🏷 {esc(selected_inc['category'])} &nbsp;·&nbsp;
             📋 {len(complaints)} linked complaint(s)
           </div>
         </div>
@@ -1568,24 +1598,24 @@ elif page == "🧠 Root-Cause Intelligence":
         st.markdown("### 1️⃣ What is happening?")
         st.markdown(f"""
         <div class="card">
-          <div style="font-size:0.95rem;color:#e2e8f0;margin-bottom:8px;">
-            <strong>Problem Summary:</strong> {rci['problem_summary']}
+          <div style="font-size:0.95rem;color:#111827;margin-bottom:8px;">
+            <strong>Problem Summary:</strong> {esc(rci['problem_summary'])}
           </div>
-          <div style="font-size:0.88rem;color:#cbd5e1;margin-bottom:8px;">
-            <strong>Observed Pattern:</strong> {rci['observed_pattern']}
+          <div style="font-size:0.88rem;color:#374151;margin-bottom:8px;">
+            <strong>Observed Pattern:</strong> {esc(rci['observed_pattern'])}
           </div>
-          <div style="font-size:0.86rem;color:#fca5a5;">
-            <strong>Potential Impact if Unresolved:</strong> {rci['potential_impact']}
+          <div style="font-size:0.88rem;color:#991b1b;">
+            <strong>Potential Impact if Unresolved:</strong> {esc(rci['potential_impact'])}
           </div>
         </div>
         """, unsafe_allow_html=True)
 
         # 2. What evidence supports it?
         st.markdown("### 2️⃣ What evidence supports it?")
-        ev_items = "".join(f"<li>{ev}</li>" for ev in rci.get("supporting_evidence", []))
+        ev_items = "".join(f"<li>{esc(ev)}</li>" for ev in rci.get("supporting_evidence", []))
         st.markdown(f"""
         <div class="card">
-          <ul style="margin:0 0 0 18px;color:#cbd5e1;font-size:0.88rem;line-height:1.6;">
+          <ul style="margin:0 0 0 18px;color:#1f2937;font-size:0.88rem;line-height:1.6;">
             {ev_items}
           </ul>
         </div>
@@ -1597,18 +1627,18 @@ elif page == "🧠 Root-Cause Intelligence":
 
         # 3. What might be causing it?
         st.markdown("### 3️⃣ What might be causing it?")
-        alt_items = "".join(f"<li>{alt}</li>" for alt in rci.get("alternative_possible_causes", []))
+        alt_items = "".join(f"<li>{esc(alt)}</li>" for alt in rci.get("alternative_possible_causes", []))
         st.markdown(f"""
-        <div class="card" style="border-left:4px solid #f59e0b;">
-          <div style="font-size:0.78rem;color:#fbbf24;text-transform:uppercase;letter-spacing:.05em;font-weight:700;">
-            Probable Root Cause (Hypothesis — Not Confirmed)
+        <div class="card" style="border-left:4px solid #d97706;background:#fffbeb;">
+          <div style="font-size:0.78rem;color:#92400e;text-transform:uppercase;letter-spacing:.05em;font-weight:700;">
+            Probable Root Cause (AI Hypothesis — Not Confirmed)
           </div>
-          <div style="font-size:0.98rem;color:#fef3c7;font-weight:600;margin-top:4px;">
-            {rci['probable_root_cause']}
+          <div style="font-size:0.98rem;color:#111827;font-weight:600;margin-top:4px;">
+            {esc(rci['probable_root_cause'])}
           </div>
-          <div style="font-size:0.84rem;color:#94a3b8;margin-top:10px;">
+          <div style="font-size:0.85rem;color:#374151;margin-top:10px;">
             <strong>Alternative Possible Causes:</strong>
-            <ul style="margin:4px 0 0 18px;color:#cbd5e1;">
+            <ul style="margin:4px 0 0 18px;color:#1f2937;">
               {alt_items}
             </ul>
           </div>
@@ -1617,37 +1647,37 @@ elif page == "🧠 Root-Cause Intelligence":
 
         # 4. How confident is the AI?
         st.markdown("### 4️⃣ How confident is the AI?")
-        c_col = conf_color_map.get(conf_lvl, "#94a3b8")
+        c_col = conf_color_map.get(conf_lvl, "#4b5563")
         c_pct = int(conf_score_map.get(conf_lvl, 0.35) * 100)
         st.markdown(f"""
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-weight:700;color:{c_col};font-size:1rem;">Confidence Level: {conf_lvl}</span>
+            <span style="font-weight:700;color:{c_col};font-size:1rem;">Confidence Level: {esc(conf_lvl)}</span>
             {src_badge}
           </div>
           <div class="conf-bar-wrap" style="margin:8px 0;">
             <div class="conf-bar" style="width:{c_pct}%;background:{c_col};"></div>
           </div>
-          <div style="font-size:0.86rem;color:#cbd5e1;">{rci['confidence_explanation']}</div>
+          <div style="font-size:0.86rem;color:#374151;">{esc(rci['confidence_explanation'])}</div>
         </div>
         """, unsafe_allow_html=True)
 
         # 5. What should the department do next?
         st.markdown("### 5️⃣ What should the department do next?")
-        inv_items = "".join(f"<li>{step}</li>" for step in rci.get("recommended_investigation", []))
+        inv_items = "".join(f"<li>{esc(step)}</li>" for step in rci.get("recommended_investigation", []))
         st.markdown(f"""
-        <div class="card" style="border-left:4px solid #3b82f6;">
-          <div style="font-size:0.88rem;color:#93c5fd;margin-bottom:8px;">
-            <strong>Responsible Department:</strong> {rci['responsible_department']}
+        <div class="card" style="border-left:4px solid #2563eb;">
+          <div style="font-size:0.88rem;color:#1e40af;margin-bottom:8px;">
+            <strong>Responsible Department:</strong> {esc(rci['responsible_department'])}
           </div>
-          <div style="font-size:0.88rem;color:#e2e8f0;margin-bottom:8px;">
+          <div style="font-size:0.88rem;color:#111827;margin-bottom:8px;">
             <strong>Recommended Investigation:</strong>
-            <ul style="margin:4px 0 0 18px;color:#cbd5e1;">
+            <ul style="margin:4px 0 0 18px;color:#1f2937;">
               {inv_items}
             </ul>
           </div>
-          <div style="font-size:0.88rem;color:#86efac;margin-top:8px;">
-            <strong>Preventive Action:</strong> {rci['preventive_action']}
+          <div style="font-size:0.88rem;color:#166534;margin-top:8px;">
+            <strong>Preventive Action:</strong> {esc(rci['preventive_action'])}
           </div>
         </div>
         """, unsafe_allow_html=True)

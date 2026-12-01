@@ -21,6 +21,8 @@ from demo_data import seed_demo_data
 
 st.session_state.setdefault("similarity_threshold", cl.DEFAULT_SIMILARITY_THRESHOLD)
 st.session_state.setdefault("demo_mode", False)
+st.session_state.setdefault("nav_section", "Home")
+st.session_state.setdefault("insights_tab", "🧠 Root-Cause Intelligence")
 
 # ── Page config ────────────────────────────────────────────────────────────────
 st.set_page_config(
@@ -194,20 +196,63 @@ textarea:focus-visible, [tabindex]:focus-visible {
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
-/* ---- Hide Streamlit Chrome ---- */
-#MainMenu, footer, header { visibility: hidden; }
+/* ---- Hide Streamlit Chrome (keep header toggle accessible on mobile) ---- */
+#MainMenu, footer { visibility: hidden; }
+[data-testid="stToolbar"] { visibility: hidden; }
 div[data-testid="stDecoration"] { display: none; }
 
-/* ---- Buttons ---- */
-.stButton > button {
+/* ---- Buttons (Primary vs Secondary for Top Navigation) ---- */
+.stButton > button[kind="primary"],
+.stFormSubmitButton > button {
     background-color: #1d4ed8;
     color: #ffffff;
     border: 1px solid #1e40af;
     border-radius: 6px;
-    padding: 0.45rem 1.1rem;
+    padding: 0.42rem 0.95rem;
     font-weight: 600;
 }
-.stButton > button:hover { background-color: #1e40af; border-color: #1e3a8a; }
+.stButton > button[kind="primary"]:hover,
+.stFormSubmitButton > button:hover {
+    background-color: #1e40af;
+    border-color: #1e3a8a;
+}
+.stButton > button[kind="secondary"] {
+    background-color: #ffffff;
+    color: #111827;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    padding: 0.42rem 0.85rem;
+    font-weight: 500;
+}
+.stButton > button[kind="secondary"]:hover {
+    background-color: #f3f4f6;
+    border-color: #9ca3af;
+    color: #111827;
+}
+
+/* ---- Responsive Top Navigation Bar ---- */
+.top-nav-brand {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #1d4ed8;
+    padding-top: 0.35rem;
+    white-space: nowrap;
+}
+.top-nav-divider {
+    border-bottom: 1px solid #e5e7eb;
+    margin: 0.4rem 0 1.1rem 0;
+}
+.nav-desktop-marker + div [data-testid="stHorizontalBlock"] {
+    align-items: center;
+    gap: 0.35rem;
+}
+.nav-mobile-marker + div {
+    display: none;
+}
+@media (max-width: 900px) {
+    .nav-desktop-marker + div { display: none !important; }
+    .nav-mobile-marker + div { display: block !important; margin-bottom: 0.75rem; }
+}
 
 /* ---- Alert Boxes ---- */
 .alert-info    { background:#eff6ff; border:1px solid #bfdbfe; border-left:4px solid #2563eb; padding:0.8rem 1rem; border-radius:6px; margin:0.5rem 0; color:#111827; }
@@ -446,25 +491,16 @@ def render_ai_analysis_card(analysis):
     """, unsafe_allow_html=True)
 
 
-# ── Sidebar navigation ─────────────────────────────────────────────────────────
+# ── Sidebar (Stats, Demo Mode & AI Status) ─────────────────────────────────────
 with st.sidebar:
     st.markdown("""
-    <div style="padding: 0.5rem 0 1.2rem 0;">
-        <div style="font-size:1.6rem;font-weight:800;color:#1d4ed8;">🔍 GrievanceIQ</div>
-        <div style="font-size:0.8rem;color:#4b5563;margin-top:4px;line-height:1.35;">
+    <div style="padding: 0.4rem 0 0.9rem 0;">
+        <div style="font-size:1.35rem;font-weight:800;color:#1d4ed8;">🔍 GrievanceIQ</div>
+        <div style="font-size:0.78rem;color:#4b5563;margin-top:4px;line-height:1.35;">
           We don't just close complaints. We close the causes behind them.
         </div>
     </div>
     """, unsafe_allow_html=True)
-
-    page = st.radio(
-        "Navigation",
-        ["📊 Dashboard", "📝 Submit Complaint", "📋 All Complaints",
-         "⚡ Incidents & Clusters", "🧠 Root-Cause Intelligence", "🔁 Recurrence Tracker"],
-        label_visibility="collapsed"
-    )
-
-    st.markdown("---")
 
     # Quick stats in sidebar
     metrics = db.get_dashboard_metrics()
@@ -494,6 +530,7 @@ with st.sidebar:
         if st.button("🎬 Load Sample Dataset (Demo Mode)", width="stretch"):
             st.session_state["demo_mode"] = True
             db.DB_PATH = db.DEMO_DB_PATH
+            st.session_state["_initialized_db"] = None
             with st.spinner("Loading 30 realistic campus complaints into isolated Demo Mode..."):
                 result = seed_demo_data()
             st.session_state["candidate_clusters"] = []
@@ -518,14 +555,14 @@ with st.sidebar:
         with st.expander("📋 9-Step Judge Demo Script"):
             st.markdown("""
 1. **Demo Mode** loaded (30 campus complaints).
-2. Open **📋 All Complaints** → filter `Wi-Fi/network` to show the 5 individually worded **Block B** complaints.
-3. Open **⚡ Incidents & Clusters** → click **🔍 Scan Unlinked** → **➕ Create & Confirm Incident Cluster**.
+2. Open **All Complaints** → filter `Wi-Fi/network` to show the 5 individually worded **Block B** complaints.
+3. Open **Incidents** → click **🔍 Scan Unlinked** → **➕ Create & Confirm Incident Cluster**.
 4. Open the new **Block B** cluster.
-5. Open **🧠 Root-Cause Intelligence** → select the **Block B** cluster to view evidence & probable root cause.
+5. Open **Insights → Root-Cause Intelligence** → select the **Block B** cluster to view evidence & probable root cause.
 6. Show the **Preventive Action** recommendation.
-7. Back in **⚡ Incidents & Clusters** → mark it **Resolved** (e.g. `Router restarted`).
-8. Open **📝 Submit Complaint** → submit `"Wi-Fi disconnecting in Block B again"` at `Block B`.
-9. Observe the **⚠ Possible recurrence detected** alert & Resolution Memory timeline!
+7. Back in **Incidents** → mark it **Resolved** (e.g. `Router restarted`).
+8. Open **Submit Complaint** → submit `"Wi-Fi disconnecting in Block B again"` at `Block B`.
+9. Observe the **⚠ Possible recurrence detected** alert & **Insights → Recurrence Tracker**!
             """)
 
     ai_status = ai.get_ai_mode_status()
@@ -533,6 +570,41 @@ with st.sidebar:
         st.markdown(f'<div style="margin-top:8px"><span class="badge badge-active">✨ {ai_status["label"]}</span></div>', unsafe_allow_html=True)
     else:
         st.markdown(f'<div style="margin-top:8px"><span class="badge badge-inprogress">⚙️ {ai_status["label"]}</span></div>', unsafe_allow_html=True)
+
+
+# ── Responsive Top Navigation Bar ──────────────────────────────────────────────
+NAV_SECTIONS = [
+    ("Home", "Home"),
+    ("Dashboard", "Dashboard"),
+    ("Submit Complaint", "Submit Complaint"),
+    ("All Complaints", "All Complaints"),
+    ("Incidents", "Incidents"),
+    ("Insights", "Insights"),
+    ("About", "About"),
+]
+page = st.session_state["nav_section"]
+
+st.markdown('<div class="nav-desktop-marker"></div>', unsafe_allow_html=True)
+nav_cols = st.columns([1.8, 0.85, 1.05, 1.45, 1.3, 1.0, 0.95, 0.85])
+with nav_cols[0]:
+    st.markdown('<div class="top-nav-brand">🔍 GrievanceIQ</div>', unsafe_allow_html=True)
+for idx, (sec_key, sec_label) in enumerate(NAV_SECTIONS, start=1):
+    with nav_cols[idx]:
+        btn_type = "primary" if page == sec_key else "secondary"
+        if st.button(sec_label, key=f"topnav_{sec_key}", type=btn_type, width="stretch"):
+            st.session_state["nav_section"] = sec_key
+            st.rerun()
+
+st.markdown('<div class="nav-mobile-marker"></div>', unsafe_allow_html=True)
+with st.expander(f"☰ Menu · Current: {page}", expanded=False):
+    for sec_key, sec_label in NAV_SECTIONS:
+        btn_type = "primary" if page == sec_key else "secondary"
+        label_txt = f"▶ {sec_label}" if page == sec_key else sec_label
+        if st.button(label_txt, key=f"mobnav_{sec_key}", type=btn_type, width="stretch"):
+            st.session_state["nav_section"] = sec_key
+            st.rerun()
+
+st.markdown('<div class="top-nav-divider"></div>', unsafe_allow_html=True)
 
 
 # ── Prominent Demo Mode Banner ─────────────────────────────────────────────────
@@ -547,9 +619,103 @@ if st.session_state["demo_mode"]:
 
 
 # ══════════════════════════════════════════════════════════════════════════════
+# PAGE: HOME
+# ══════════════════════════════════════════════════════════════════════════════
+if page == "Home":
+    page_header(
+        "🔍 Welcome to GrievanceIQ",
+        "<strong>We don't just close complaints. We close the causes behind them.</strong> "
+        "GrievanceIQ helps college administration and maintenance teams group related complaints, "
+        "surface probable root causes, and detect when resolved issues return."
+    )
+
+    st.markdown("""
+    <div class="workflow-strip">
+      <div class="workflow-step">
+        <div class="workflow-step-num">Step 1 · Intake & Grouping</div>
+        <div class="workflow-step-title">Submit & Cluster Complaints</div>
+        <div class="workflow-step-desc">Individual complaints are analyzed and grouped by semantic similarity, location, and category.</div>
+      </div>
+      <div class="workflow-step">
+        <div class="workflow-step-num">Step 2 · Investigation</div>
+        <div class="workflow-step-title">Review Probable Root Causes</div>
+        <div class="workflow-step-desc">AI hypotheses are separated from verified database evidence so teams inspect the right cause.</div>
+      </div>
+      <div class="workflow-step">
+        <div class="workflow-step-num">Step 3 · Resolution Memory</div>
+        <div class="workflow-step-title">Detect & Prevent Recurrence</div>
+        <div class="workflow-step-desc">Past fixes are remembered. If similar complaints return, GrievanceIQ flags the recurrence.</div>
+      </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown('<div class="section-header">Live Operational Summary</div>', unsafe_allow_html=True)
+    h_cols = st.columns(6)
+    h_kpis = [
+        (metrics['total_complaints'],   "Total Complaints", "#1d4ed8", "All individual reports"),
+        (metrics['open_complaints'],    "Open Complaints",  "#c2410c", "Awaiting action"),
+        (metrics['total_incidents'],    "Total Incidents",  "#374151", "Grouped issue clusters"),
+        (metrics['active_incidents'],   "Active Incidents", "#b91c1c", "Currently being handled"),
+        (metrics['resolved_incidents'], "Resolved",         "#15803d", "Marked fixed"),
+        (metrics['recurrences'],        "🔁 Recurrences",   "#6d28d9", "Returned after fix"),
+    ]
+    for col, (val, label, color, hint) in zip(h_cols, h_kpis):
+        with col:
+            st.markdown(metric_tile(val, label, color, hint), unsafe_allow_html=True)
+
+    st.markdown("<br>", unsafe_allow_html=True)
+    if metrics['recurrences'] > 0:
+        st.markdown(f"""
+        <div class="recurrence-warning">
+          <h4>🔁 Recurrence Signal — {metrics['recurrences']} Active Recurrence(s) Detected</h4>
+          <p style="color:#1f2937;margin:0;font-size:0.9rem;">
+            Previously resolved incidents have new matching complaints. Open <strong>Insights → Recurrence Tracker</strong> to review prior fixes.
+          </p>
+        </div>
+        """, unsafe_allow_html=True)
+
+    qa1, qa2, qa3 = st.columns(3)
+    with qa1:
+        if st.button("📝 Submit a Complaint", key="home_go_submit", type="primary", width="stretch"):
+            st.session_state["nav_section"] = "Submit Complaint"
+            st.rerun()
+    with qa2:
+        if st.button("📊 Open Full Dashboard", key="home_go_dash", type="secondary", width="stretch"):
+            st.session_state["nav_section"] = "Dashboard"
+            st.rerun()
+    with qa3:
+        if st.button("⚡ Review Incidents", key="home_go_inc", type="secondary", width="stretch"):
+            st.session_state["nav_section"] = "Incidents"
+            st.rerun()
+
+    if metrics['total_complaints'] == 0:
+        st.markdown("<br>", unsafe_allow_html=True)
+        st.markdown("""
+        <div class="card" style="text-align:center;padding:1.5rem;">
+          <div style="font-size:1.05rem;font-weight:700;color:#111827;margin-bottom:6px;">
+            Live Database Starts Empty
+          </div>
+          <div style="color:#4b5563;font-size:0.9rem;max-width:620px;margin:0 auto;">
+            Submit a real complaint above, or load the 30-complaint campus sample dataset in isolated <strong>Demo Mode</strong> to explore all features immediately.
+          </div>
+        </div>
+        """, unsafe_allow_html=True)
+        _, b_mid, _ = st.columns([1, 2, 1])
+        with b_mid:
+            if st.button("🎬 Load 30 Sample Complaints (Enter Demo Mode)", key="home_enter_demo", type="primary", width="stretch"):
+                st.session_state["demo_mode"] = True
+                db.DB_PATH = db.DEMO_DB_PATH
+                st.session_state["_initialized_db"] = None
+                with st.spinner("Loading 30 realistic campus complaints into isolated Demo Mode..."):
+                    seed_demo_data()
+                st.session_state["candidate_clusters"] = []
+                st.rerun()
+
+
+# ══════════════════════════════════════════════════════════════════════════════
 # PAGE: DASHBOARD
 # ══════════════════════════════════════════════════════════════════════════════
-if page == "📊 Dashboard":
+elif page == "Dashboard":
     page_header(
         "📊 Operational Dashboard",
         "<strong>GrievanceIQ</strong> — <em>\"We don't just close complaints. We close the causes behind them.\"</em> "
@@ -740,7 +906,7 @@ if page == "📊 Dashboard":
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE: SUBMIT COMPLAINT
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "📝 Submit Complaint":
+elif page == "Submit Complaint":
     page_header(
         "📝 Submit a New Complaint",
         "Report a campus issue. GrievanceIQ checks for duplicates, classifies the issue, and scans active clusters and past resolutions for possible recurrences."
@@ -992,7 +1158,7 @@ elif page == "📝 Submit Complaint":
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE: ALL COMPLAINTS
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "📋 All Complaints":
+elif page == "All Complaints":
     page_header(
         "📋 All Complaints",
         "Search, filter, and inspect individual complaints. Severity reflects urgency; Status tracks resolution progress."
@@ -1065,7 +1231,7 @@ elif page == "📋 All Complaints":
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE: INCIDENTS & CLUSTERS
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "⚡ Incidents & Clusters":
+elif page == "Incidents":
     page_header(
         "⚡ Incident Clusters & Resolution",
         "Review related complaints grouped into common incidents, confirm clusters, investigate root causes, and record resolutions."
@@ -1342,342 +1508,408 @@ elif page == "⚡ Incidents & Clusters":
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE: RECURRENCE TRACKER
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "🔁 Recurrence Tracker":
+# ══════════════════════════════════════════════════════════════════════════════
+# PAGE: INSIGHTS (Root-Cause Intelligence & Recurrence Tracker)
+# ══════════════════════════════════════════════════════════════════════════════
+elif page == "Insights":
     page_header(
-        "🔁 Recurrence Tracker — Resolution Memory",
-        "Monitors resolved incidents against incoming complaints. A recurrence signal indicates similar complaints returned—not a confirmed root cause."
+        "💡 Insights — Root-Cause Intelligence & Recurrence Tracking",
+        "Inspect AI-generated root-cause hypotheses and monitor resolved incidents for returning complaints."
     )
+    insights_view = st.radio(
+        "Insights View",
+        ["🧠 Root-Cause Intelligence", "🔁 Recurrence Tracker"],
+        horizontal=True,
+        key="insights_tab",
+        label_visibility="collapsed",
+    )
+    st.markdown("---")
 
-    st.markdown("""
-    <div class="alert-info">
-      <strong>How Resolution Memory works:</strong> When an incident is resolved, GrievanceIQ stores
-      the action taken. If new complaints matching the same issue appear later, the system flags it
-      as a recurrence and shows the failed previous fix — warning admins that the root cause may not
-      have been addressed.
-    </div>
-    """, unsafe_allow_html=True)
+    if insights_view == "🔁 Recurrence Tracker":
+        page_header(
+            "🔁 Recurrence Tracker — Resolution Memory",
+            "Monitors resolved incidents against incoming complaints. A recurrence signal indicates similar complaints returned—not a confirmed root cause."
+        )
 
-    all_incidents = db.get_all_incidents()
-    memory_incidents = db.get_incidents_with_resolution_memory()
-    reopened_incidents = [i for i in all_incidents if i['status'] == 'Reopened']
-    recurrence_incidents = [i for i in all_incidents if i['status'] == 'Recurrence']
-    resolved_with_history = [i for i in all_incidents if i['status'] == 'Resolved']
-
-    if not memory_incidents and not reopened_incidents and not recurrence_incidents:
         st.markdown("""
         <div class="alert-info">
-          ℹ️ <strong>Not enough historical data.</strong> No incident clusters have been resolved yet.
-          Once an administrator marks an incident cluster as resolved, GrievanceIQ will monitor incoming
-          complaints for recurrences.
+          <strong>How Resolution Memory works:</strong> When an incident is resolved, GrievanceIQ stores
+          the action taken. If new complaints matching the same issue appear later, the system flags it
+          as a recurrence and shows the failed previous fix — warning admins that the root cause may not
+          have been addressed.
         </div>
         """, unsafe_allow_html=True)
 
-    # Reopened Clusters panel
-    if reopened_incidents:
-        st.markdown("### 🔓 Reopened Clusters")
-        for r_inc in reopened_incidents:
-            r_hist = db.get_resolution_history(r_inc['id'])
-            prev_res_txt = r_hist[0]['action_taken'] if r_hist else "No prior resolution recorded"
+        all_incidents = db.get_all_incidents()
+        memory_incidents = db.get_incidents_with_resolution_memory()
+        reopened_incidents = [i for i in all_incidents if i['status'] == 'Reopened']
+        recurrence_incidents = [i for i in all_incidents if i['status'] == 'Recurrence']
+        resolved_with_history = [i for i in all_incidents if i['status'] == 'Resolved']
+
+        if not memory_incidents and not reopened_incidents and not recurrence_incidents:
+            st.markdown("""
+            <div class="alert-info">
+              ℹ️ <strong>Not enough historical data.</strong> No incident clusters have been resolved yet.
+              Once an administrator marks an incident cluster as resolved, GrievanceIQ will monitor incoming
+              complaints for recurrences.
+            </div>
+            """, unsafe_allow_html=True)
+
+        # Reopened Clusters panel
+        if reopened_incidents:
+            st.markdown("### 🔓 Reopened Clusters")
+            for r_inc in reopened_incidents:
+                r_hist = db.get_resolution_history(r_inc['id'])
+                prev_res_txt = r_hist[0]['action_taken'] if r_hist else "No prior resolution recorded"
+                st.markdown(f"""
+                <div class="card" style="border-left:4px solid #ea580c;margin-bottom:0.6rem;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span style="font-weight:700;color:#9a3412;">🔓 Incident #{r_inc['id']}: {esc(r_inc['title'])}</span>
+                    {status_badge('Reopened')}
+                  </div>
+                  <div style="color:#4b5563;font-size:0.82rem;margin-top:4px;">
+                    📍 {esc(r_inc['location'])} · 🏷 {esc(r_inc['category'])} · Complaints: {r_inc['complaint_count']} · Recurrences: {r_inc.get('recurrence_count', 0)}
+                  </div>
+                  <div style="color:#111827;font-size:0.85rem;margin-top:6px;">
+                    <strong>Previous Resolution:</strong> {esc(prev_res_txt)}
+                  </div>
+                </div>
+                """, unsafe_allow_html=True)
+
+        # Recurrences panel
+        st.markdown("### 🚨 Active Recurrences")
+        if not recurrence_incidents:
+            if memory_incidents:
+                st.markdown('<div class="alert-success">✅ No active recurrences. All previously resolved issues are holding.</div>', unsafe_allow_html=True)
+        else:
+            for inc in recurrence_incidents:
+                history = db.get_resolution_history(inc['id'])
+                complaints = db.get_incident_complaints(inc['id'])
+
+                original_candidates = [
+                    i for i in resolved_with_history
+                    if i['category'] == inc['category'] and
+                       i['location'].split(' - ')[0] == inc['location'].split(' - ')[0]
+                ]
+
+                all_history = list(history)
+                for cand in original_candidates:
+                    if cand['id'] != inc['id']:
+                        all_history += db.get_resolution_history(cand['id'])
+
+                last_res_ts = all_history[0]['resolved_at'] if all_history else ""
+                days_between = None
+                if all_history and all_history[0].get('days_until_recurrence') is not None:
+                    days_between = all_history[0]['days_until_recurrence']
+
+                hdr_col, btn_col = st.columns([4, 1])
+                with hdr_col:
+                    days_badge = f" · ⏱ {days_between} day(s) after resolution" if days_between is not None else ""
+                    st.markdown(f"""
+                    <div class="recurrence-warning" style="margin-bottom:0.8rem;">
+                      <h4 style="margin-bottom:4px;">⚠ Incident #{inc['id']}: {esc(inc['title'])}</h4>
+                      <div style="color:#374151;font-size:0.84rem">
+                        📍 {esc(inc['location'])} · 🏷 {esc(inc['category'])} · Recurrences: <strong>{inc.get('recurrence_count', 1)}</strong>{days_badge}
+                      </div>
+                    </div>
+                    """, unsafe_allow_html=True)
+                with btn_col:
+                    st.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
+                    if st.button("🔓 Reopen Cluster", key=f"rec_reopen_{inc['id']}", width="stretch"):
+                        db.reopen_incident(inc['id'], reason="Reopened from Recurrence Dashboard")
+                        st.warning(f"Incident #{inc['id']} reopened!")
+                        st.rerun()
+
+                col_left, col_right = st.columns(2)
+                with col_left:
+                    new_after = [c for c in complaints if not last_res_ts or c['created_at'] >= last_res_ts] or complaints
+                    st.markdown(f"**New Complaints After Resolution ({len(new_after)})**")
+                    for c in new_after[:4]:
+                        st.markdown(f"""
+                        <div class="card card-{c['severity'].lower()}" style="padding:0.7rem 1rem;margin-bottom:4px;">
+                          <div style="font-weight:600;font-size:0.88rem">#{c['id']}: {c['title']}</div>
+                          <div style="color:#4b5563;font-size:0.78rem">{esc(c['location'])} · {esc(c['created_at'][:10])}</div>
+                        </div>
+                        """, unsafe_allow_html=True)
+
+                with col_right:
+                    st.markdown("**Previous Resolutions (Resolution Memory)**")
+                    if all_history:
+                        for h in all_history:
+                            recurred_ico = "❌ Failed" if h['recurred'] else "✅"
+                            fix_notes_html = f"<div style='color:#4b5563;font-size:0.78rem;margin-top:4px;'>Notes: {esc(h['fix_notes'])}</div>" if h.get('fix_notes') else ""
+                            meta_line = (
+                                f"Complaints at resolution: {h.get('previous_complaint_count', 0)} · "
+                                f"Follow-up: {h.get('followup_status', 'Monitoring')}"
+                            )
+                            st.markdown(f"""
+                            <div class="card" style="padding:0.7rem 1rem;margin-bottom:4px;">
+                              <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#4b5563;">
+                                <span>{esc(h['resolved_by'])} · {esc(h['resolved_at'][:10])}</span>
+                                <span>{recurred_ico}</span>
+                              </div>
+                              <div style="color:#111827;font-size:0.85rem;margin-top:4px;">{esc(h['action_taken'])}</div>
+                              {fix_notes_html}
+                              <div style="color:#4b5563;font-size:0.76rem;margin-top:4px;">{esc(meta_line)}</div>
+                              {'<div style="color:#c2410c;font-size:0.78rem;margin-top:3px;">⚠ Did not hold — previous action may have treated symptom only</div>' if h['recurred'] else ''}
+                            </div>
+                            """, unsafe_allow_html=True)
+                    else:
+                        st.info("No prior resolution history found.")
+
+                # Visual Timeline
+                with st.expander(f"🗓 View Resolution & Recurrence Timeline — Incident #{inc['id']}"):
+                    render_incident_timeline(inc['id'])
+
+                # Root cause hypotheses & suggested next investigations
+                prev_action_txt = all_history[0]['action_taken'] if all_history else ""
+                followups = sim.suggest_followup_investigations(inc['category'], prev_action_txt)
+                st.markdown("**🧭 Suggested Follow-Up Investigation (Hypotheses — Not Confirmed Causes):**")
+                if complaints:
+                    hypotheses = sim.generate_root_cause_hypotheses(complaints)
+                    if hypotheses:
+                        top = hypotheses[0]
+                        conf_color = CONF_COLOR.get(top['confidence_label'], '#94a3b8')
+                        st.markdown(f"""
+                        <div class="card">
+                          <div style="font-size:0.82rem;color:#4b5563;margin-bottom:4px;">Top probable root-cause hypothesis:</div>
+                          <div style="font-weight:600;color:#111827">{esc(top['hypothesis'])}</div>
+                          <div style="color:{conf_color};font-size:0.8rem;margin-top:4px;">
+                            {esc(top['confidence_label'])} confidence ({int(top['confidence']*100)}%) ·
+                            Keywords: {esc(', '.join(top['top_keywords'][:5]))}
+                          </div>
+                          <div style="color:#374151;font-size:0.84rem;margin-top:8px;">
+                            <strong>Investigate differently next:</strong>
+                            <ul style="margin:4px 0 0 18px;">
+                              {''.join(f'<li>{esc(item)}</li>' for item in followups)}
+                            </ul>
+                          </div>
+                        </div>
+                        """, unsafe_allow_html=True)
+                else:
+                    st.markdown(f"""
+                    <div class="card">
+                      <ul style="margin:0 0 0 18px;color:#374151;font-size:0.85rem;">
+                        {''.join(f'<li>{esc(item)}</li>' for item in followups)}
+                      </ul>
+                    </div>
+                    """, unsafe_allow_html=True)
+
+                st.markdown("---")
+
+        # Resolved incident history (resolution ledger)
+        st.markdown("### 📚 Resolution Memory Ledger")
+        memory_incidents = db.get_incidents_with_resolution_memory()
+        if not memory_incidents:
+            st.info("No resolved incidents yet.")
+        else:
+            for inc in memory_incidents:
+                history = db.get_resolution_history(inc['id'])
+                if not history:
+                    continue
+                any_failed = any(h['recurred'] for h in history)
+                with st.expander(f"{'⚠' if any_failed else '✅'} Incident #{inc['id']}: {inc['title']}  |  {inc['location']}  |  {inc['status']}"):
+                    render_incident_timeline(inc['id'])
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+    # PAGE: ROOT-CAUSE INTELLIGENCE
+# ══════════════════════════════════════════════════════════════════════════════
+    elif insights_view == "🧠 Root-Cause Intelligence":
+        page_header(
+            "🧠 Root-Cause Intelligence",
+            "Structured cluster analysis separating observed database evidence from AI-generated root-cause hypotheses and preventive recommendations."
+        )
+        st.markdown("""
+        <div class="alert-warn">
+          ⚠️ <strong>Hypothesis & Evidence Standard:</strong> Root-cause outputs are structured AI/analytical hypotheses
+          derived from real complaint clusters in SQLite — <strong>not confirmed facts</strong>. Always verify on-site before
+          closing an incident.
+        </div>
+        """, unsafe_allow_html=True)
+
+        incidents = db.get_all_incidents()
+        if not incidents:
+            st.info("No incident clusters in the database yet. Submit complaints or load the demo dataset from the sidebar.")
+        else:
+            inc_options = {
+                f"#{i['id']} — {i['title']} ({i['complaint_count']} complaints · {i['status']})": i
+                for i in incidents
+            }
+            sel_col, btn_col = st.columns([3, 1])
+            with sel_col:
+                selected_label = st.selectbox("Select Incident Cluster to Analyze", list(inc_options.keys()))
+            selected_inc = inc_options[selected_label]
+            with btn_col:
+                st.markdown("<div style='height:26px'></div>", unsafe_allow_html=True)
+                reanalyze = st.button("✨ Generate / Refresh Analysis", width="stretch")
+
+            cache_key = f"rci_report_{selected_inc['id']}"
+            complaints = db.get_incident_complaints(selected_inc["id"])
+            res_history = db.get_resolution_history(selected_inc["id"])
+
+            if reanalyze or cache_key not in st.session_state:
+                with st.spinner("Analyzing cluster evidence and generating Root-Cause Intelligence..."):
+                    st.session_state[cache_key] = ai.generate_root_cause_intelligence(
+                        selected_inc, complaints, res_history
+                    )
+
+            rci = st.session_state[cache_key]
+            is_gemini = rci.get("source") == "gemini"
+            src_badge = (
+                f'<span class="badge badge-active">✨ {rci["source_label"]}</span>'
+                if is_gemini else f'<span class="badge badge-inprogress">⚙️ {rci["source_label"]}</span>'
+            )
+            conf_lvl = rci.get("confidence_level", "Low")
+            conf_score_map = {"High": 0.85, "Medium": 0.62, "Low": 0.35}
+            conf_color_map = {"High": "#15803d", "Medium": "#a16207", "Low": "#c2410c"}
+
+            if rci.get("error_note"):
+                st.warning(rci["error_note"])
+
             st.markdown(f"""
-            <div class="card" style="border-left:4px solid #ea580c;margin-bottom:0.6rem;">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span style="font-weight:700;color:#9a3412;">🔓 Incident #{r_inc['id']}: {esc(r_inc['title'])}</span>
-                {status_badge('Reopened')}
-              </div>
-              <div style="color:#4b5563;font-size:0.82rem;margin-top:4px;">
-                📍 {esc(r_inc['location'])} · 🏷 {esc(r_inc['category'])} · Complaints: {r_inc['complaint_count']} · Recurrences: {r_inc.get('recurrence_count', 0)}
-              </div>
-              <div style="color:#111827;font-size:0.85rem;margin-top:6px;">
-                <strong>Previous Resolution:</strong> {esc(prev_res_txt)}
+            <div style="display:flex;justify-content:space-between;align-items:center;margin:0.5rem 0 1rem 0;flex-wrap:wrap;gap:8px;">
+              <div>{status_badge(selected_inc['status'])} {src_badge}</div>
+              <div style="color:#4b5563;font-size:0.86rem;">
+                📍 {esc(selected_inc['location'])} &nbsp;·&nbsp; 🏷 {esc(selected_inc['category'])} &nbsp;·&nbsp;
+                📋 {len(complaints)} linked complaint(s)
               </div>
             </div>
             """, unsafe_allow_html=True)
 
-    # Recurrences panel
-    st.markdown("### 🚨 Active Recurrences")
-    if not recurrence_incidents:
-        if memory_incidents:
-            st.markdown('<div class="alert-success">✅ No active recurrences. All previously resolved issues are holding.</div>', unsafe_allow_html=True)
-    else:
-        for inc in recurrence_incidents:
-            history = db.get_resolution_history(inc['id'])
-            complaints = db.get_incident_complaints(inc['id'])
+            # 1. What is happening?
+            st.markdown("### 1️⃣ What is happening?")
+            st.markdown(f"""
+            <div class="card">
+              <div style="font-size:0.95rem;color:#111827;margin-bottom:8px;">
+                <strong>Problem Summary:</strong> {esc(rci['problem_summary'])}
+              </div>
+              <div style="font-size:0.88rem;color:#374151;margin-bottom:8px;">
+                <strong>Observed Pattern:</strong> {esc(rci['observed_pattern'])}
+              </div>
+              <div style="font-size:0.88rem;color:#991b1b;">
+                <strong>Potential Impact if Unresolved:</strong> {esc(rci['potential_impact'])}
+              </div>
+            </div>
+            """, unsafe_allow_html=True)
 
-            original_candidates = [
-                i for i in resolved_with_history
-                if i['category'] == inc['category'] and
-                   i['location'].split(' - ')[0] == inc['location'].split(' - ')[0]
-            ]
-
-            all_history = list(history)
-            for cand in original_candidates:
-                if cand['id'] != inc['id']:
-                    all_history += db.get_resolution_history(cand['id'])
-
-            last_res_ts = all_history[0]['resolved_at'] if all_history else ""
-            days_between = None
-            if all_history and all_history[0].get('days_until_recurrence') is not None:
-                days_between = all_history[0]['days_until_recurrence']
-
-            hdr_col, btn_col = st.columns([4, 1])
-            with hdr_col:
-                days_badge = f" · ⏱ {days_between} day(s) after resolution" if days_between is not None else ""
-                st.markdown(f"""
-                <div class="recurrence-warning" style="margin-bottom:0.8rem;">
-                  <h4 style="margin-bottom:4px;">⚠ Incident #{inc['id']}: {esc(inc['title'])}</h4>
-                  <div style="color:#374151;font-size:0.84rem">
-                    📍 {esc(inc['location'])} · 🏷 {esc(inc['category'])} · Recurrences: <strong>{inc.get('recurrence_count', 1)}</strong>{days_badge}
-                  </div>
-                </div>
-                """, unsafe_allow_html=True)
-            with btn_col:
-                st.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
-                if st.button("🔓 Reopen Cluster", key=f"rec_reopen_{inc['id']}", width="stretch"):
-                    db.reopen_incident(inc['id'], reason="Reopened from Recurrence Dashboard")
-                    st.warning(f"Incident #{inc['id']} reopened!")
-                    st.rerun()
-
-            col_left, col_right = st.columns(2)
-            with col_left:
-                new_after = [c for c in complaints if not last_res_ts or c['created_at'] >= last_res_ts] or complaints
-                st.markdown(f"**New Complaints After Resolution ({len(new_after)})**")
-                for c in new_after[:4]:
-                    st.markdown(f"""
-                    <div class="card card-{c['severity'].lower()}" style="padding:0.7rem 1rem;margin-bottom:4px;">
-                      <div style="font-weight:600;font-size:0.88rem">#{c['id']}: {c['title']}</div>
-                      <div style="color:#4b5563;font-size:0.78rem">{esc(c['location'])} · {esc(c['created_at'][:10])}</div>
-                    </div>
-                    """, unsafe_allow_html=True)
-
-            with col_right:
-                st.markdown("**Previous Resolutions (Resolution Memory)**")
-                if all_history:
-                    for h in all_history:
-                        recurred_ico = "❌ Failed" if h['recurred'] else "✅"
-                        fix_notes_html = f"<div style='color:#4b5563;font-size:0.78rem;margin-top:4px;'>Notes: {esc(h['fix_notes'])}</div>" if h.get('fix_notes') else ""
-                        meta_line = (
-                            f"Complaints at resolution: {h.get('previous_complaint_count', 0)} · "
-                            f"Follow-up: {h.get('followup_status', 'Monitoring')}"
-                        )
-                        st.markdown(f"""
-                        <div class="card" style="padding:0.7rem 1rem;margin-bottom:4px;">
-                          <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#4b5563;">
-                            <span>{esc(h['resolved_by'])} · {esc(h['resolved_at'][:10])}</span>
-                            <span>{recurred_ico}</span>
-                          </div>
-                          <div style="color:#111827;font-size:0.85rem;margin-top:4px;">{esc(h['action_taken'])}</div>
-                          {fix_notes_html}
-                          <div style="color:#4b5563;font-size:0.76rem;margin-top:4px;">{esc(meta_line)}</div>
-                          {'<div style="color:#c2410c;font-size:0.78rem;margin-top:3px;">⚠ Did not hold — previous action may have treated symptom only</div>' if h['recurred'] else ''}
-                        </div>
-                        """, unsafe_allow_html=True)
-                else:
-                    st.info("No prior resolution history found.")
-
-            # Visual Timeline
-            with st.expander(f"🗓 View Resolution & Recurrence Timeline — Incident #{inc['id']}"):
-                render_incident_timeline(inc['id'])
-
-            # Root cause hypotheses & suggested next investigations
-            prev_action_txt = all_history[0]['action_taken'] if all_history else ""
-            followups = sim.suggest_followup_investigations(inc['category'], prev_action_txt)
-            st.markdown("**🧭 Suggested Follow-Up Investigation (Hypotheses — Not Confirmed Causes):**")
+            # 2. What evidence supports it?
+            st.markdown("### 2️⃣ What evidence supports it?")
+            ev_items = "".join(f"<li>{esc(ev)}</li>" for ev in rci.get("supporting_evidence", []))
+            st.markdown(f"""
+            <div class="card">
+              <ul style="margin:0 0 0 18px;color:#1f2937;font-size:0.88rem;line-height:1.6;">
+                {ev_items}
+              </ul>
+            </div>
+            """, unsafe_allow_html=True)
             if complaints:
-                hypotheses = sim.generate_root_cause_hypotheses(complaints)
-                if hypotheses:
-                    top = hypotheses[0]
-                    conf_color = CONF_COLOR.get(top['confidence_label'], '#94a3b8')
-                    st.markdown(f"""
-                    <div class="card">
-                      <div style="font-size:0.82rem;color:#4b5563;margin-bottom:4px;">Top probable root-cause hypothesis:</div>
-                      <div style="font-weight:600;color:#111827">{esc(top['hypothesis'])}</div>
-                      <div style="color:{conf_color};font-size:0.8rem;margin-top:4px;">
-                        {esc(top['confidence_label'])} confidence ({int(top['confidence']*100)}%) ·
-                        Keywords: {esc(', '.join(top['top_keywords'][:5]))}
-                      </div>
-                      <div style="color:#374151;font-size:0.84rem;margin-top:8px;">
-                        <strong>Investigate differently next:</strong>
-                        <ul style="margin:4px 0 0 18px;">
-                          {''.join(f'<li>{esc(item)}</li>' for item in followups)}
-                        </ul>
-                      </div>
-                    </div>
-                    """, unsafe_allow_html=True)
-            else:
-                st.markdown(f"""
-                <div class="card">
-                  <ul style="margin:0 0 0 18px;color:#374151;font-size:0.85rem;">
-                    {''.join(f'<li>{esc(item)}</li>' for item in followups)}
-                  </ul>
-                </div>
-                """, unsafe_allow_html=True)
+                with st.expander(f"Inspect {len(complaints)} underlying complaint(s) from database"):
+                    for c in complaints:
+                        st.markdown(f"- **#{c['id']}** [{c['severity']}] ({c['created_at'][:10]} · {c['location']}): **{c['title']}** — {c['description']}")
 
-            st.markdown("---")
+            # 3. What might be causing it?
+            st.markdown("### 3️⃣ What might be causing it?")
+            alt_items = "".join(f"<li>{esc(alt)}</li>" for alt in rci.get("alternative_possible_causes", []))
+            st.markdown(f"""
+            <div class="card" style="border-left:4px solid #d97706;background:#fffbeb;">
+              <div style="font-size:0.78rem;color:#92400e;text-transform:uppercase;letter-spacing:.05em;font-weight:700;">
+                Probable Root Cause (AI Hypothesis — Not Confirmed)
+              </div>
+              <div style="font-size:0.98rem;color:#111827;font-weight:600;margin-top:4px;">
+                {esc(rci['probable_root_cause'])}
+              </div>
+              <div style="font-size:0.85rem;color:#374151;margin-top:10px;">
+                <strong>Alternative Possible Causes:</strong>
+                <ul style="margin:4px 0 0 18px;color:#1f2937;">
+                  {alt_items}
+                </ul>
+              </div>
+            </div>
+            """, unsafe_allow_html=True)
 
-    # Resolved incident history (resolution ledger)
-    st.markdown("### 📚 Resolution Memory Ledger")
-    memory_incidents = db.get_incidents_with_resolution_memory()
-    if not memory_incidents:
-        st.info("No resolved incidents yet.")
-    else:
-        for inc in memory_incidents:
-            history = db.get_resolution_history(inc['id'])
-            if not history:
-                continue
-            any_failed = any(h['recurred'] for h in history)
-            with st.expander(f"{'⚠' if any_failed else '✅'} Incident #{inc['id']}: {inc['title']}  |  {inc['location']}  |  {inc['status']}"):
-                render_incident_timeline(inc['id'])
+            # 4. How confident is the AI?
+            st.markdown("### 4️⃣ How confident is the AI?")
+            c_col = conf_color_map.get(conf_lvl, "#4b5563")
+            c_pct = int(conf_score_map.get(conf_lvl, 0.35) * 100)
+            st.markdown(f"""
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-weight:700;color:{c_col};font-size:1rem;">Confidence Level: {esc(conf_lvl)}</span>
+                {src_badge}
+              </div>
+              <div class="conf-bar-wrap" style="margin:8px 0;">
+                <div class="conf-bar" style="width:{c_pct}%;background:{c_col};"></div>
+              </div>
+              <div style="font-size:0.86rem;color:#374151;">{esc(rci['confidence_explanation'])}</div>
+            </div>
+            """, unsafe_allow_html=True)
+
+            # 5. What should the department do next?
+            st.markdown("### 5️⃣ What should the department do next?")
+            inv_items = "".join(f"<li>{esc(step)}</li>" for step in rci.get("recommended_investigation", []))
+            st.markdown(f"""
+            <div class="card" style="border-left:4px solid #2563eb;">
+              <div style="font-size:0.88rem;color:#1e40af;margin-bottom:8px;">
+                <strong>Responsible Department:</strong> {esc(rci['responsible_department'])}
+              </div>
+              <div style="font-size:0.88rem;color:#111827;margin-bottom:8px;">
+                <strong>Recommended Investigation:</strong>
+                <ul style="margin:4px 0 0 18px;color:#1f2937;">
+                  {inv_items}
+                </ul>
+              </div>
+              <div style="font-size:0.88rem;color:#166534;margin-top:8px;">
+                <strong>Preventive Action:</strong> {esc(rci['preventive_action'])}
+              </div>
+            </div>
+            """, unsafe_allow_html=True)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# PAGE: ROOT-CAUSE INTELLIGENCE
+# PAGE: ABOUT
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "🧠 Root-Cause Intelligence":
+elif page == "About":
     page_header(
-        "🧠 Root-Cause Intelligence",
-        "Structured cluster analysis separating observed database evidence from AI-generated root-cause hypotheses and preventive recommendations."
+        "ℹ️ About GrievanceIQ",
+        "<strong>We don't just close complaints. We close the causes behind them.</strong> "
+        "Learn who GrievanceIQ is built for and how its complaint-to-resolution workflow operates."
     )
-    st.markdown("""
-    <div class="alert-warn">
-      ⚠️ <strong>Hypothesis & Evidence Standard:</strong> Root-cause outputs are structured AI/analytical hypotheses
-      derived from real complaint clusters in SQLite — <strong>not confirmed facts</strong>. Always verify on-site before
-      closing an incident.
-    </div>
-    """, unsafe_allow_html=True)
 
-    incidents = db.get_all_incidents()
-    if not incidents:
-        st.info("No incident clusters in the database yet. Submit complaints or load the demo dataset from the sidebar.")
-    else:
-        inc_options = {
-            f"#{i['id']} — {i['title']} ({i['complaint_count']} complaints · {i['status']})": i
-            for i in incidents
-        }
-        sel_col, btn_col = st.columns([3, 1])
-        with sel_col:
-            selected_label = st.selectbox("Select Incident Cluster to Analyze", list(inc_options.keys()))
-        selected_inc = inc_options[selected_label]
-        with btn_col:
-            st.markdown("<div style='height:26px'></div>", unsafe_allow_html=True)
-            reanalyze = st.button("✨ Generate / Refresh Analysis", width="stretch")
-
-        cache_key = f"rci_report_{selected_inc['id']}"
-        complaints = db.get_incident_complaints(selected_inc["id"])
-        res_history = db.get_resolution_history(selected_inc["id"])
-
-        if reanalyze or cache_key not in st.session_state:
-            with st.spinner("Analyzing cluster evidence and generating Root-Cause Intelligence..."):
-                st.session_state[cache_key] = ai.generate_root_cause_intelligence(
-                    selected_inc, complaints, res_history
-                )
-
-        rci = st.session_state[cache_key]
-        is_gemini = rci.get("source") == "gemini"
-        src_badge = (
-            f'<span class="badge badge-active">✨ {rci["source_label"]}</span>'
-            if is_gemini else f'<span class="badge badge-inprogress">⚙️ {rci["source_label"]}</span>'
-        )
-        conf_lvl = rci.get("confidence_level", "Low")
-        conf_score_map = {"High": 0.85, "Medium": 0.62, "Low": 0.35}
-        conf_color_map = {"High": "#15803d", "Medium": "#a16207", "Low": "#c2410c"}
-
-        if rci.get("error_note"):
-            st.warning(rci["error_note"])
-
-        st.markdown(f"""
-        <div style="display:flex;justify-content:space-between;align-items:center;margin:0.5rem 0 1rem 0;flex-wrap:wrap;gap:8px;">
-          <div>{status_badge(selected_inc['status'])} {src_badge}</div>
-          <div style="color:#4b5563;font-size:0.86rem;">
-            📍 {esc(selected_inc['location'])} &nbsp;·&nbsp; 🏷 {esc(selected_inc['category'])} &nbsp;·&nbsp;
-            📋 {len(complaints)} linked complaint(s)
-          </div>
+    c_left, c_right = st.columns(2)
+    with c_left:
+        st.markdown("""
+        <div class="card">
+          <div class="section-header">Purpose</div>
+          <p style="color:#1f2937;font-size:0.92rem;margin:0;">
+            Campus maintenance and administration teams often receive multiple differently worded complaints
+            about the same underlying issue—or mark an incident closed after a quick surface fix, only for
+            similar complaints to return weeks later. GrievanceIQ connects related reports, surfaces probable
+            root causes with explicit uncertainty, and remembers past resolutions so repeat failures are caught early.
+          </p>
         </div>
         """, unsafe_allow_html=True)
-
-        # 1. What is happening?
-        st.markdown("### 1️⃣ What is happening?")
-        st.markdown(f"""
+    with c_right:
+        st.markdown("""
         <div class="card">
-          <div style="font-size:0.95rem;color:#111827;margin-bottom:8px;">
-            <strong>Problem Summary:</strong> {esc(rci['problem_summary'])}
-          </div>
-          <div style="font-size:0.88rem;color:#374151;margin-bottom:8px;">
-            <strong>Observed Pattern:</strong> {esc(rci['observed_pattern'])}
-          </div>
-          <div style="font-size:0.88rem;color:#991b1b;">
-            <strong>Potential Impact if Unresolved:</strong> {esc(rci['potential_impact'])}
-          </div>
-        </div>
-        """, unsafe_allow_html=True)
-
-        # 2. What evidence supports it?
-        st.markdown("### 2️⃣ What evidence supports it?")
-        ev_items = "".join(f"<li>{esc(ev)}</li>" for ev in rci.get("supporting_evidence", []))
-        st.markdown(f"""
-        <div class="card">
-          <ul style="margin:0 0 0 18px;color:#1f2937;font-size:0.88rem;line-height:1.6;">
-            {ev_items}
+          <div class="section-header">Intended Users</div>
+          <ul style="color:#1f2937;font-size:0.92rem;margin:0 0 0 18px;line-height:1.7;">
+            <li><strong>College & University Administration:</strong> Monitor campus-wide complaint volume, severity, and recurring bottlenecks.</li>
+            <li><strong>Maintenance & Estate Teams:</strong> Group related facility reports, track investigations, and record what was actually fixed.</li>
+            <li><strong>IT Infrastructure & Support Staff:</strong> Detect recurring network/Wi-Fi issues where restarts only treated symptoms.</li>
           </ul>
         </div>
         """, unsafe_allow_html=True)
-        if complaints:
-            with st.expander(f"Inspect {len(complaints)} underlying complaint(s) from database"):
-                for c in complaints:
-                    st.markdown(f"- **#{c['id']}** [{c['severity']}] ({c['created_at'][:10]} · {c['location']}): **{c['title']}** — {c['description']}")
 
-        # 3. What might be causing it?
-        st.markdown("### 3️⃣ What might be causing it?")
-        alt_items = "".join(f"<li>{esc(alt)}</li>" for alt in rci.get("alternative_possible_causes", []))
-        st.markdown(f"""
-        <div class="card" style="border-left:4px solid #d97706;background:#fffbeb;">
-          <div style="font-size:0.78rem;color:#92400e;text-transform:uppercase;letter-spacing:.05em;font-weight:700;">
-            Probable Root Cause (AI Hypothesis — Not Confirmed)
-          </div>
-          <div style="font-size:0.98rem;color:#111827;font-weight:600;margin-top:4px;">
-            {esc(rci['probable_root_cause'])}
-          </div>
-          <div style="font-size:0.85rem;color:#374151;margin-top:10px;">
-            <strong>Alternative Possible Causes:</strong>
-            <ul style="margin:4px 0 0 18px;color:#1f2937;">
-              {alt_items}
-            </ul>
-          </div>
-        </div>
-        """, unsafe_allow_html=True)
-
-        # 4. How confident is the AI?
-        st.markdown("### 4️⃣ How confident is the AI?")
-        c_col = conf_color_map.get(conf_lvl, "#4b5563")
-        c_pct = int(conf_score_map.get(conf_lvl, 0.35) * 100)
-        st.markdown(f"""
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-weight:700;color:{c_col};font-size:1rem;">Confidence Level: {esc(conf_lvl)}</span>
-            {src_badge}
-          </div>
-          <div class="conf-bar-wrap" style="margin:8px 0;">
-            <div class="conf-bar" style="width:{c_pct}%;background:{c_col};"></div>
-          </div>
-          <div style="font-size:0.86rem;color:#374151;">{esc(rci['confidence_explanation'])}</div>
-        </div>
-        """, unsafe_allow_html=True)
-
-        # 5. What should the department do next?
-        st.markdown("### 5️⃣ What should the department do next?")
-        inv_items = "".join(f"<li>{esc(step)}</li>" for step in rci.get("recommended_investigation", []))
-        st.markdown(f"""
-        <div class="card" style="border-left:4px solid #2563eb;">
-          <div style="font-size:0.88rem;color:#1e40af;margin-bottom:8px;">
-            <strong>Responsible Department:</strong> {esc(rci['responsible_department'])}
-          </div>
-          <div style="font-size:0.88rem;color:#111827;margin-bottom:8px;">
-            <strong>Recommended Investigation:</strong>
-            <ul style="margin:4px 0 0 18px;color:#1f2937;">
-              {inv_items}
-            </ul>
-          </div>
-          <div style="font-size:0.88rem;color:#166534;margin-top:8px;">
-            <strong>Preventive Action:</strong> {esc(rci['preventive_action'])}
-          </div>
-        </div>
-        """, unsafe_allow_html=True)
+    st.markdown("""
+    <div class="card">
+      <div class="section-header">How the Complaint-to-Resolution Workflow Works</div>
+      <ol style="color:#1f2937;font-size:0.92rem;margin:0 0 0 20px;line-height:1.8;">
+        <li><strong>Submit Complaint:</strong> Validated intake checks for duplicate open reports, classifies the category and department, and stores a unique complaint ID (<code>GRV-XXXX</code>) in SQLite.</li>
+        <li><strong>Semantic Clustering:</strong> Incoming complaints are compared against existing complaints and clusters using semantic concept matching, character n-grams, location, and category signals.</li>
+        <li><strong>Root-Cause Intelligence:</strong> Grouped clusters are analyzed to separate <em>observed database evidence</em> from <em>AI-generated hypotheses</em> (using the Gemini API when configured, or clearly labeled Demo / Fallback Mode).</li>
+        <li><strong>Resolution Memory:</strong> When an administrator marks an incident resolved, the action taken, department, resolution date, and fix notes are saved in Resolution Memory.</li>
+        <li><strong>Recurrence Detection & Reopening:</strong> Future complaints are compared against previously resolved incidents. If a match returns, GrievanceIQ displays a recurrence warning, shows the prior fix, and lets administrators reopen the cluster.</li>
+      </ol>
+    </div>
+    """, unsafe_allow_html=True)

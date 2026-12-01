@@ -18,7 +18,7 @@ import similarity as sim
 import ai_engine as ai
 import clustering as cl
 from demo_data import seed_demo_data
-from i18n import t, tr_status, tr_severity, tr_category, tr_confidence, NAV_KEYS
+from i18n import t, tr_status, tr_severity, tr_category, tr_confidence, NAV_KEYS, SUPPORTED_LANGUAGES
 
 st.session_state.setdefault("similarity_threshold", cl.DEFAULT_SIMILARITY_THRESHOLD)
 st.session_state.setdefault("demo_mode", False)
@@ -26,7 +26,7 @@ st.session_state.setdefault("nav_section", "Home")
 st.session_state.setdefault("insights_tab", "rci")
 if "lang" not in st.session_state:
     qp_lang = st.query_params.get("lang", "en")
-    st.session_state["lang"] = qp_lang if qp_lang in ("en", "hi") else "en"
+    st.session_state["lang"] = qp_lang if qp_lang in SUPPORTED_LANGUAGES else "en"
 
 
 def T(key: str, **kwargs) -> str:
@@ -315,6 +315,7 @@ div[data-testid="stHorizontalBlock"]:has([class*="st-key-topnav_"]) button {
 @media (max-width: 900px) {
     .nav-desktop-marker + div { display: none !important; }
     .nav-mobile-marker + div { display: block !important; margin-bottom: 0.75rem; }
+    .stButton > button { min-height: 42px; }
 }
 
 /* ---- Alert Boxes ---- */
@@ -640,17 +641,13 @@ with hdr_l:
         unsafe_allow_html=True,
     )
 with hdr_r:
-    l1, l2 = st.columns(2)
-    with l1:
-        if st.button("English", key="lang_en", type="primary" if lang == "en" else "secondary", width="stretch"):
-            st.session_state["lang"] = "en"
-            st.query_params["lang"] = "en"
-            st.rerun()
-    with l2:
-        if st.button("हिंदी", key="lang_hi", type="primary" if lang == "hi" else "secondary", width="stretch"):
-            st.session_state["lang"] = "hi"
-            st.query_params["lang"] = "hi"
-            st.rerun()
+    lang_cols = st.columns(len(SUPPORTED_LANGUAGES))
+    for lcol, (lcode, lmeta) in zip(lang_cols, SUPPORTED_LANGUAGES.items()):
+        with lcol:
+            if st.button(lmeta["native"], key=f"lang_{lcode}", type="primary" if lang == lcode else "secondary", width="stretch"):
+                st.session_state["lang"] = lcode
+                st.query_params["lang"] = lcode
+                st.rerun()
 
 nav_cols = st.columns([1.08, 0.95, 1.52, 1.32, 0.84, 0.95, 0.82])
 for idx, sec_key in enumerate(NAV_KEYS):
@@ -662,17 +659,13 @@ for idx, sec_key in enumerate(NAV_KEYS):
 
 st.markdown('<div class="nav-mobile-marker"></div>', unsafe_allow_html=True)
 with st.expander(f"{T('mobile_menu')}: {T(f'nav_{page}')}", expanded=False):
-    m_l1, m_l2 = st.columns(2)
-    with m_l1:
-        if st.button("English", key="mob_lang_en", type="primary" if lang == "en" else "secondary", width="stretch"):
-            st.session_state["lang"] = "en"
-            st.query_params["lang"] = "en"
-            st.rerun()
-    with m_l2:
-        if st.button("हिंदी", key="mob_lang_hi", type="primary" if lang == "hi" else "secondary", width="stretch"):
-            st.session_state["lang"] = "hi"
-            st.query_params["lang"] = "hi"
-            st.rerun()
+    m_lang_cols = st.columns(len(SUPPORTED_LANGUAGES))
+    for mcol, (lcode, lmeta) in zip(m_lang_cols, SUPPORTED_LANGUAGES.items()):
+        with mcol:
+            if st.button(lmeta["native"], key=f"mob_lang_{lcode}", type="primary" if lang == lcode else "secondary", width="stretch"):
+                st.session_state["lang"] = lcode
+                st.query_params["lang"] = lcode
+                st.rerun()
     for sec_key in NAV_KEYS:
         btn_type = "primary" if page == sec_key else "secondary"
         sec_lbl = T(f"nav_{sec_key}")
@@ -824,6 +817,8 @@ if page == "Home":
             if st.button(sbtn, key=skey, type="secondary", width="stretch"):
                 st.session_state["nav_section"] = target_sec
                 st.rerun()
+
+    st.markdown(f'<div class="alert-info" style="margin-top:0.85rem;font-size:0.86rem;">{T("home_scope_note")}</div>', unsafe_allow_html=True)
 
     if metrics['total_complaints'] == 0:
         st.markdown("<br>", unsafe_allow_html=True)
@@ -1063,6 +1058,7 @@ elif page == "Submit Complaint":
                 key=f"intake_sev_{lang}",
             )
 
+    st.markdown(f'<div class="alert-info" style="margin-bottom:0.65rem;font-size:0.86rem;">{T("sub_scope_note")}</div>', unsafe_allow_html=True)
     submitted = st.button(T("sub_btn"), key="submit_complaint_btn", width="stretch", type="primary")
 
     st.session_state["intake_title_val"] = title

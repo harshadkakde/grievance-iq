@@ -4,6 +4,11 @@ Translates UI labels, navigation, headings, messages, and chart labels
 without altering stored SQLite records or user-entered complaint text.
 """
 
+SUPPORTED_LANGUAGES = {
+    "en": {"label": "English", "native": "English"},
+    "hi": {"label": "Hindi", "native": "हिंदी"},
+}
+
 NAV_KEYS = [
     "Home",
     "Dashboard",
@@ -126,10 +131,12 @@ TRANSLATIONS = {
         "sub_ph_desc": "Describe what is happening, when it started, who is affected, and whether it has happened before.",
         "sub_help_desc": "Provide enough detail (at least 20 characters) for accurate clustering and summary.",
         "sub_sec2": "2. Location, Category & Severity",
-        "sub_lbl_loc": "Location / Block *",
-        "sub_lbl_cloc": "Specific Room or Custom Location (Optional)",
-        "sub_ph_cloc": "e.g., Lab 304, Block B Room 202",
-        "sub_help_cloc": "If entered, this overrides the dropdown selection above.",
+        "sub_lbl_loc": "Preset Area / Facility Block *",
+        "sub_lbl_cloc": "City, Locality, Ward, or State/UT (Optional — overrides dropdown)",
+        "sub_ph_cloc": "e.g., Ward 12, Indore · Sector 15, Noida (UP) · Lab 304",
+        "sub_help_cloc": "Enter any city, ward, district, State/UT, or room. When filled, this is saved instead of the preset dropdown.",
+        "sub_scope_note": "ℹ️ <strong>Scope & Privacy:</strong> GrievanceIQ is an independent issue-tracking tool—not an official government portal—and does not automatically route complaints to government offices. Enter any State/UT or locality above, and please avoid entering Aadhaar, phone numbers, or sensitive personal IDs.",
+        "home_scope_note": "<strong>Availability & Scope:</strong> GrievanceIQ is an independent complaint and root-cause tracking tool usable across any locality, institution, or State/UT via custom locations. It is not affiliated with any government department and does not auto-route to government offices.",
         "sub_lbl_cat": "Category (or let AI auto-detect)",
         "sub_auto_cat": "Auto-detect (Let AI decide)",
         "sub_help_cat": "Choose a category manually or leave on Auto-detect.",
@@ -389,10 +396,12 @@ TRANSLATIONS = {
         "sub_ph_desc": "समस्या कब शुरू हुई, कौन प्रभावित है, और क्या यह पहले भी हो चुकी है—स्पष्ट लिखें।",
         "sub_help_desc": "सटीक समूहीकरण और सारांश के लिए कम से कम 20 अक्षर लिखें।",
         "sub_sec2": "2. स्थान, श्रेणी और गंभीरता",
-        "sub_lbl_loc": "स्थान / ब्लॉक *",
-        "sub_lbl_cloc": "विशिष्ट कक्ष या अन्य स्थान (वैकल्पिक)",
-        "sub_ph_cloc": "उदा., लैब 304, ब्लॉक B कक्ष 202",
-        "sub_help_cloc": "यदि यहाँ लिखा गया है, तो यह ऊपर चुने गए स्थान के स्थान पर लागू होगा।",
+        "sub_lbl_loc": "पूर्वनिर्धारित क्षेत्र / परिसर ब्लॉक *",
+        "sub_lbl_cloc": "शहर, मोहल्ला, वार्ड, या राज्य/केंद्र शासित प्रदेश (वैकल्पिक — ऊपर दिए विकल्प के स्थान पर लागू होगा)",
+        "sub_ph_cloc": "उदा., वार्ड 12, इंदौर · सेक्टर 15, नोएडा (उ.प्र.) · कक्ष 304",
+        "sub_help_cloc": "कोई भी शहर, वार्ड, जिला, राज्य/केंद्र शासित प्रदेश या कक्ष लिखें। यह भरने पर ऊपर के विकल्प के स्थान पर यही सहेजा जाएगा।",
+        "sub_scope_note": "ℹ️ <strong>दायरा और गोपनीयता सूचना:</strong> GrievanceIQ एक स्वतंत्र समस्या-ट्रैकिंग उपकरण है—आधिकारिक सरकारी पोर्टल नहीं—और यह शिकायतों को स्वतः सरकारी कार्यालयों में नहीं भेजता। आप ऊपर किसी भी राज्य/केंद्र शासित प्रदेश या क्षेत्र का नाम लिख सकते हैं। कृपया आधार, मोबाइल नंबर या संवेदनशील व्यक्तिगत पहचान दर्ज न करें।",
+        "home_scope_note": "<strong>उपलब्धता एवं दायरा:</strong> GrievanceIQ एक स्वतंत्र शिकायत एवं मूल-कारण ट्रैकिंग प्रणाली है, जिसे कस्टम स्थान लिखकर किसी भी क्षेत्र, संस्थान या राज्य/केंद्र शासित प्रदेश के लिए उपयोग किया जा सकता है। यह किसी सरकारी विभाग से संबद्ध नहीं है।",
         "sub_lbl_cat": "श्रेणी (या एआई द्वारा स्वतः पहचानें)",
         "sub_auto_cat": "स्वतः पहचान (एआई तय करे)",
         "sub_help_cat": "स्वयं श्रेणी चुनें या स्वतः पहचान पर छोड़ दें।",

@@ -1,7 +1,7 @@
 """
 GrievanceIQ - Browser Voice-to-Text Component (Web Speech API)
 Uses SpeechRecognition / webkitSpeechRecognition via st.components.v2.
-Supports English (India: en-IN) and Hindi (India: hi-IN) where supported by the browser.
+Supports English (India: en-IN) and all 22 scheduled Indian languages where supported by the browser.
 Never stores or transmits audio recordings and never auto-submits grievances.
 """
 import streamlit.components.v2 as cv2
@@ -17,7 +17,28 @@ _VOICE_HTML = """
     <label for="vqLang" class="vq-lbl" id="vqLangLbl">Speech Language</label>
     <select id="vqLang" class="vq-select" aria-label="Speech recognition language">
       <option value="en-IN">English (India) — en-IN</option>
-      <option value="hi-IN">हिन्दी (भारत) — hi-IN</option>
+      <option value="hi-IN">हिन्दी (Hindi) — hi-IN</option>
+      <option value="as-IN">অসমীয়া (Assamese) — as-IN</option>
+      <option value="bn-IN">বাংলা (Bengali) — bn-IN</option>
+      <option value="brx-IN">बड़ो (Bodo) — brx-IN</option>
+      <option value="doi-IN">डोगरी (Dogri) — doi-IN</option>
+      <option value="gu-IN">ગુજરાતી (Gujarati) — gu-IN</option>
+      <option value="kn-IN">ಕನ್ನಡ (Kannada) — kn-IN</option>
+      <option value="ks-IN">कॉशुर (Kashmiri) — ks-IN</option>
+      <option value="kok-IN">कोंकणी (Konkani) — kok-IN</option>
+      <option value="mai-IN">मैथिली (Maithili) — mai-IN</option>
+      <option value="ml-IN">മലയാളം (Malayalam) — ml-IN</option>
+      <option value="mni-IN">মৈতৈলোন্ (Manipuri) — mni-IN</option>
+      <option value="mr-IN">मराठी (Marathi) — mr-IN</option>
+      <option value="ne-IN">नेपाली (Nepali) — ne-IN</option>
+      <option value="or-IN">ଓଡ଼ିଆ (Odia) — or-IN</option>
+      <option value="pa-Guru-IN">ਪੰਜਾਬੀ (Punjabi) — pa-Guru-IN</option>
+      <option value="sa-IN">संस्कृतम् (Sanskrit) — sa-IN</option>
+      <option value="sat-IN">ᱥᱟᱱᱛᱟᱲᱤ (Santali) — sat-IN</option>
+      <option value="sd-IN">سنڌي (Sindhi) — sd-IN</option>
+      <option value="ta-IN">தமிழ் (Tamil) — ta-IN</option>
+      <option value="te-IN">తెలుగు (Telugu) — te-IN</option>
+      <option value="ur-IN">اردو (Urdu) — ur-IN</option>
     </select>
   </div>
 
@@ -258,6 +279,7 @@ export default function(component) {
       processing: "Processing speech",
       completed: "Transcription completed",
       denied: "Microphone permission denied",
+      langUnsupported: "Language not supported in this browser",
       unavailable: "Voice recognition unavailable",
       unavailNote: "Voice recognition unavailable in this browser. Please type your grievance manually in the description box.",
     },
@@ -276,6 +298,7 @@ export default function(component) {
       processing: "आवाज़ संसाधित हो रही है",
       completed: "लेखन पूर्ण हुआ",
       denied: "माइक्रोफ़ोन अनुमति अस्वीकृत",
+      langUnsupported: "यह भाषा इस ब्राउज़र में समर्थित नहीं है",
       unavailable: "वॉइस पहचान उपलब्ध नहीं",
       unavailNote: "इस ब्राउज़र में वॉइस पहचान उपलब्ध नहीं है। कृपया विवरण बॉक्स में टाइप करके शिकायत दर्ज करें।",
     }
@@ -411,6 +434,8 @@ export default function(component) {
         const err = event && event.error;
         if (err === "not-allowed" || err === "service-not-allowed") {
           setStatus(L.denied, "vq-error");
+        } else if (err === "language-not-supported") {
+          setStatus(L.langUnsupported, "vq-error");
         } else if (err === "no-speech") {
           setStatus(L.ready, "vq-ready");
         } else {

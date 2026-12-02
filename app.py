@@ -18,6 +18,7 @@ import similarity as sim
 import ai_engine as ai
 import clustering as cl
 import routing
+import voice_input
 from demo_data import seed_demo_data
 from i18n import t, tr_status, tr_severity, tr_category, tr_confidence, NAV_KEYS, SUPPORTED_LANGUAGES
 
@@ -27,7 +28,7 @@ st.session_state.setdefault("staff_authenticated", False)
 st.session_state.setdefault("nav_section", "Dashboard")
 if st.session_state["nav_section"] not in NAV_KEYS:
     st.session_state["nav_section"] = "Dashboard"
-st.session_state.setdefault("insights_tab", "rci")
+st.session_state.setdefault("last_voice_seq", 0)
 if "lang" not in st.session_state:
     qp_lang = st.query_params.get("lang", "en")
     st.session_state["lang"] = qp_lang if qp_lang in SUPPORTED_LANGUAGES else "en"
@@ -496,16 +497,31 @@ div[data-testid="stHorizontalBlock"]:has([class*="st-key-topnav_"]) button {
     box-shadow: 0 2px 0 #0d9488;
     margin: 0.45rem 0 1.25rem 0;
 }
-.nav-desktop-marker + div [data-testid="stHorizontalBlock"] {
-    align-items: center;
-    gap: 0.35rem;
+[data-testid="stSidebar"] [role="radiogroup"] {
+    gap: 0.25rem;
 }
-.nav-mobile-marker + div {
-    display: none;
+[data-testid="stSidebar"] [role="radiogroup"] > label {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    padding: 0.45rem 0.65rem;
+    margin: 0;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+[data-testid="stSidebar"] [role="radiogroup"] > label:hover {
+    background: rgba(13, 148, 136, 0.24);
+    border-color: rgba(153, 246, 228, 0.45);
+}
+[data-testid="stSidebar"] [role="radiogroup"] > label:has(input:checked) {
+    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%) !important;
+    border-color: #99f6e4 !important;
+    box-shadow: 0 2px 8px rgba(13, 148, 136, 0.35);
+}
+[data-testid="stSidebar"] [role="radiogroup"] > label:has(input:checked) p {
+    color: #ffffff !important;
+    font-weight: 700 !important;
 }
 @media (max-width: 900px) {
-    .nav-desktop-marker + div { display: none !important; }
-    .nav-mobile-marker + div { display: block !important; margin-bottom: 0.75rem; }
     .stButton > button { min-height: 42px; }
 }
 
@@ -829,6 +845,25 @@ with st.sidebar:
     </div>
     """, unsafe_allow_html=True)
 
+    # Centralized Primary Sidebar Navigation
+    nav_hdr = "मुख्य नेविगेशन" if lang == "hi" else "Navigation"
+    st.markdown(f'<div style="font-size:0.75rem;color:#cbd5e1;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;font-weight:700;">{esc(nav_hdr)}</div>', unsafe_allow_html=True)
+    _cur_nav = st.session_state["nav_section"]
+    _nav_idx = NAV_KEYS.index(_cur_nav) if _cur_nav in NAV_KEYS else 0
+    selected_nav = st.radio(
+        nav_hdr,
+        NAV_KEYS,
+        index=_nav_idx,
+        format_func=lambda x, _l=lang: t(f"nav_{x}", _l),
+        key=f"sidebar_nav_{lang}",
+        label_visibility="collapsed",
+    )
+    if selected_nav != st.session_state["nav_section"]:
+        st.session_state["nav_section"] = selected_nav
+        st.rerun()
+
+    st.markdown("---")
+
     # Quick stats in sidebar
     metrics = db.get_dashboard_metrics()
     st.markdown(f"""
@@ -902,10 +937,9 @@ with st.sidebar:
             st.caption("Local demo staff passcode: `staff123` (set `STAFF_ACCESS_KEY` env var in production)." if lang == "en" else "स्थानीय डेमो पासकोड: `staff123` (प्रोडक्शन में `STAFF_ACCESS_KEY` सेट करें)।")
 
 
-# ── Responsive Top Navigation Bar + Language Switcher (English | हिंदी) ───────
+# ── Top Brand Header + Language Switcher (English | हिंदी) ───────────────────
 page = st.session_state["nav_section"]
 
-st.markdown('<div class="nav-desktop-marker"></div>', unsafe_allow_html=True)
 hdr_l, hdr_r = st.columns([3.5, 1.3])
 with hdr_l:
     portal_sub = "जन-शिकायत एवं मूल-कारण विश्लेषण पोर्टल" if lang == "hi" else "Public Grievance & Root-Cause Intelligence Portal"
@@ -916,25 +950,6 @@ with hdr_l:
     )
 with hdr_r:
     render_language_buttons("", lang)
-
-nav_cols = st.columns([1.0, 1.35, 1.35, 1.0, 0.85])
-for idx, sec_key in enumerate(NAV_KEYS):
-    with nav_cols[idx]:
-        btn_type = "primary" if page == sec_key else "secondary"
-        if st.button(T(f"nav_{sec_key}"), key=f"topnav_{sec_key}", type=btn_type, width="stretch"):
-            st.session_state["nav_section"] = sec_key
-            st.rerun()
-
-st.markdown('<div class="nav-mobile-marker"></div>', unsafe_allow_html=True)
-with st.expander(f"{T('mobile_menu')}: {T(f'nav_{page}')}", expanded=False):
-    render_language_buttons("mob", lang)
-    for sec_key in NAV_KEYS:
-        btn_type = "primary" if page == sec_key else "secondary"
-        sec_lbl = T(f"nav_{sec_key}")
-        label_txt = f"▶ {sec_lbl}" if page == sec_key else sec_lbl
-        if st.button(label_txt, key=f"mobnav_{sec_key}", type=btn_type, width="stretch"):
-            st.session_state["nav_section"] = sec_key
-            st.rerun()
 
 st.markdown('<div class="top-nav-divider"></div>', unsafe_allow_html=True)
 
@@ -963,14 +978,10 @@ if page == "Dashboard":
     </div>
     """, unsafe_allow_html=True)
 
-    cta1, cta2, _ = st.columns([1.3, 1.3, 1.4])
+    cta1, _ = st.columns([1.4, 2.6])
     with cta1:
         if st.button(T("hero_cta"), key="hero_submit_btn", type="primary", width="stretch"):
             st.session_state["nav_section"] = "Submit Grievance"
-            st.rerun()
-    with cta2:
-        if st.button(f"🔎 {T('nav_Track Complaint')}", key="hero_track_btn", type="secondary", width="stretch"):
-            st.session_state["nav_section"] = "Track Complaint"
             st.rerun()
 
     # 4 Required Dashboard Metric Cards
@@ -1033,25 +1044,6 @@ if page == "Dashboard":
         </div>
         """, unsafe_allow_html=True)
 
-    render_section_header(T("home_services_hdr"), margin_top="1.1rem")
-    s1, s2, s3 = st.columns(3)
-    services = [
-        (s1, T("srv_track_title"),    T("srv_track_desc"),    T("nav_Track Complaint"), "Track Complaint", "home_srv_all"),
-        (s2, T("srv_cluster_title"),  T("srv_cluster_desc"),  T("nav_Analytics"),       "Analytics",       "home_srv_inc"),
-        (s3, T("srv_insights_title"), T("srv_insights_desc"), T("nav_Help"),            "Help",            "home_srv_ins"),
-    ]
-    for col, stitle, sdesc, sbtn, target_sec, skey in services:
-        with col:
-            st.markdown(f"""
-            <div class="service-card">
-              <div class="service-card-title">{esc(stitle)}</div>
-              <div class="service-card-desc">{esc(sdesc)}</div>
-            </div>
-            """, unsafe_allow_html=True)
-            if st.button(sbtn, key=skey, type="secondary", width="stretch"):
-                st.session_state["nav_section"] = target_sec
-                st.rerun()
-
     st.markdown(f'<div class="alert-info" style="margin-top:0.85rem;font-size:0.86rem;">{T("home_scope_note")}</div>', unsafe_allow_html=True)
 
     if metrics['total_complaints'] == 0:
@@ -1079,31 +1071,10 @@ if page == "Dashboard":
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# PAGE: DASHBOARD
+# PAGE: DEPARTMENT ANALYTICS
 # ══════════════════════════════════════════════════════════════════════════════
-# ══════════════════════════════════════════════════════════════════════════════
-# PAGE: ANALYTICS (Charts & Overview · Incident Clusters · Root-Cause & Recurrence)
-# ══════════════════════════════════════════════════════════════════════════════
-ana_tab = None
-if page == "Analytics":
+elif page == "Department Analytics":
     page_header(T("dash_title"), T("dash_sub"))
-    st.session_state.setdefault("ana_tab_val", "charts")
-    ana_tab = st.radio(
-        "Analytics Section",
-        ["charts", "incidents", "insights"],
-        index=["charts", "incidents", "insights"].index(st.session_state["ana_tab_val"]),
-        format_func=lambda x, _l=lang: (
-            ("📊 चार्ट एवं सारांश" if _l == "hi" else "📊 Charts & Overview") if x == "charts"
-            else (("⚡ घटना समूह" if _l == "hi" else "⚡ Incident Clusters") if x == "incidents"
-            else ("🧠 मूल-कारण एवं पुनरावृत्ति" if _l == "hi" else "🧠 Root-Cause & Recurrence"))
-        ),
-        horizontal=True,
-        key=f"analytics_sub_{lang}",
-        label_visibility="collapsed",
-    )
-    st.session_state["ana_tab_val"] = ana_tab
-
-if page == "Analytics" and ana_tab == "charts":
     st.markdown(f"""
     <div style="font-size:0.92rem;color:#475569;margin-bottom:0.85rem;">
       {esc(T('dash_intro'))}
@@ -1303,14 +1274,29 @@ elif page == "Submit Grievance":
             help=T("sub_help_title"),
             key=f"intake_title_{lang}",
         )
-        description = st.text_area(
-            T("sub_lbl_desc"),
-            value=st.session_state["intake_desc_val"],
-            height=130,
-            placeholder=T("sub_ph_desc"),
-            help=T("sub_help_desc"),
-            key=f"intake_desc_{lang}",
-        )
+        desc_col, mic_col = st.columns([2.1, 1.35])
+        with desc_col:
+            description = st.text_area(
+                T("sub_lbl_desc"),
+                value=st.session_state["intake_desc_val"],
+                height=165,
+                placeholder=T("sub_ph_desc"),
+                help=T("sub_help_desc"),
+                key=f"intake_desc_{lang}",
+            )
+        with mic_col:
+            voice_res = voice_input.render_voice_input(ui_lang=lang)
+            tr = getattr(voice_res, "transcript", None)
+            if isinstance(tr, dict) and tr.get("text"):
+                seq = int(tr.get("seq", 0) or 0)
+                if seq > st.session_state["last_voice_seq"]:
+                    st.session_state["last_voice_seq"] = seq
+                    cur_txt = (st.session_state.get(f"intake_desc_{lang}") or st.session_state.get("intake_desc_val") or "").strip()
+                    spoken = str(tr["text"]).strip()
+                    merged = f"{cur_txt} {spoken}".strip() if cur_txt else spoken
+                    st.session_state["intake_desc_val"] = merged
+                    st.session_state[f"intake_desc_{lang}"] = merged
+                    st.rerun()
 
         st.markdown("---")
         st.markdown(f"**{T('sub_sec2')}**")
@@ -1644,7 +1630,7 @@ elif page == "Submit Grievance":
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE: ALL COMPLAINTS
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "Track Complaint":
+elif page == "All Complaints":
     page_header(T("all_title"), T("all_sub"))
     can_view_details = st.session_state["demo_mode"] or st.session_state["staff_authenticated"]
 
@@ -1942,7 +1928,7 @@ elif page == "Track Complaint":
 # ══════════════════════════════════════════════════════════════════════════════
 # PAGE: INCIDENTS & CLUSTERS
 # ══════════════════════════════════════════════════════════════════════════════
-elif page == "Analytics" and ana_tab == "incidents":
+elif page == "Complaint Clusters":
     page_header(T("inc_title"), T("inc_sub"))
     if not (st.session_state["demo_mode"] or st.session_state["staff_authenticated"]):
         st.markdown(f'<div class="alert-info">{T("staff_locked_msg")}</div>', unsafe_allow_html=True)
@@ -2269,30 +2255,13 @@ elif page == "Analytics" and ana_tab == "incidents":
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# PAGE: RECURRENCE TRACKER
+# PAGE: RESOLUTION TRACKING
 # ══════════════════════════════════════════════════════════════════════════════
-# ══════════════════════════════════════════════════════════════════════════════
-# PAGE: INSIGHTS (Root-Cause Intelligence & Recurrence Tracker)
-# ══════════════════════════════════════════════════════════════════════════════
-elif page == "Analytics" and ana_tab == "insights":
-    page_header(T("ins_title"), T("ins_sub"))
-    if not (st.session_state["demo_mode"] or st.session_state["staff_authenticated"]):
-        st.markdown(f'<div class="alert-info">{T("staff_locked_msg")}</div>', unsafe_allow_html=True)
-        st.stop()
-    st.session_state.setdefault("insights_view_val", "rci")
-    insights_view = st.radio(
-        T("ins_view_lbl"),
-        ["rci", "rec"],
-        index=0 if st.session_state["insights_view_val"] == "rci" else 1,
-        format_func=lambda x, _l=lang: t("ins_tab_rci", _l) if x == "rci" else t("ins_tab_rec", _l),
-        horizontal=True,
-        key=f"insights_tab_{lang}",
-        label_visibility="collapsed",
-    )
-    st.session_state["insights_view_val"] = insights_view
-    st.markdown("---")
-
-    if insights_view == "rec":
+elif page == "Resolution Tracking":
+        if not (st.session_state["demo_mode"] or st.session_state["staff_authenticated"]):
+            page_header(T("ins_tab_rec"), T("ins_sub"))
+            st.markdown(f'<div class="alert-info">{T("staff_locked_msg")}</div>', unsafe_allow_html=True)
+            st.stop()
         page_header(
             T("ins_tab_rec"),
             ("सुलझाई गई घटनाओं की नई शिकायतों से तुलना करता है। पुनरावृत्ति संकेत का अर्थ है समान शिकायतें लौटी हैं—यह पुष्ट मूल कारण नहीं है।" if lang == "hi" else "Monitors resolved incidents against incoming complaints. A recurrence signal indicates similar complaints returned—not a confirmed root cause.")
@@ -2485,9 +2454,13 @@ elif page == "Analytics" and ana_tab == "insights":
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-    # PAGE: ROOT-CAUSE INTELLIGENCE
+# PAGE: AI ROOT CAUSE ANALYSIS
 # ══════════════════════════════════════════════════════════════════════════════
-    elif insights_view == "rci":
+elif page == "AI Root Cause Analysis":
+        if not (st.session_state["demo_mode"] or st.session_state["staff_authenticated"]):
+            page_header(T("ins_tab_rci"), T("ins_sub"))
+            st.markdown(f'<div class="alert-info">{T("staff_locked_msg")}</div>', unsafe_allow_html=True)
+            st.stop()
         page_header(
             T("ins_tab_rci"),
             ("डेटाबेस के प्रत्यक्ष प्रमाण और एआई द्वारा सुझाई गई मूल-कारण परिकल्पनाओं को अलग-अलग दिखाने वाला संरचित विश्लेषण।" if lang == "hi" else "Structured cluster analysis separating observed database evidence from AI-generated root-cause hypotheses and preventive recommendations.")
